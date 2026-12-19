@@ -15,15 +15,22 @@ To try locally, open `docs/dashboard/index.html` in a browser or run `python -m 
 ### Which runs deserve a review?
 
 Move **Daily review limit** from 5 to 10 to explore the tradeoff between
-review time and failure coverage. Each strategy ranks the same daily batch
-by descending CPU usage or expected workload. Lower run IDs break ties.
+review time and failure coverage. All three strategies use the same daily batch. Two rank by
+descending CPU usage or expected workload. The third adds the two ranks
+with equal weight and selects the smallest sums. Tied values share a rank
+(for example, 1, 1, 3). Lower run IDs break ties.
 Unused slots expire. Pipeline and date filters apply, while status and
 root cause stay out of the comparison to avoid selecting on outcomes.
 
 At five slots a day, each strategy reviews 1,045 of 5,000 synthetic runs.
 CPU ranking selects 562 of 1,886 failures and workload selects 533.
-Only 142 failures appear in both queues. The 933 missed by both are a
-starting point for investigating which other signals might help.
+Only 142 failures appear in both queues. The combined ranking selects
+620 failures (59.3% of reviews and 32.9% of failures). It gains 266
+failures and loses 208 relative to CPU alone, a net gain of 58. Of those
+266 additions, 71 were missed by both individual strategies.
+
+Try changing the pipeline and budget. Check how many failures the new
+queue drops before deciding whether the extra coverage is worth it.
 This retrospective comparison assumes the full day's inputs are available
 together. It does not run the trained model or establish preventable failures.
 
@@ -500,4 +507,4 @@ These are same-generator simulations, not evidence of real-world or temporal
 generalization. Live routing and model artifacts remain unchanged.
 
 Validation coverage includes 72 Python regression tests, 8 workflow scenarios and
-12 dashboard tests. Hosted Actions results must be inspected after pushing.
+15 dashboard tests. Hosted Actions results must be inspected after pushing.

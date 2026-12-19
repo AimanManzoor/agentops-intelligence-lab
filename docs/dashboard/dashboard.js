@@ -28,16 +28,22 @@ function renderCapacity() {
   $('slots').textContent = budget;
   const rows = selection(data, {pipeline: $('pipeline').value, from: $('from').value, to: $('to').value});
   const result = compareCapacity(rows, budget);
-  const {reviews, total, both, cpuOnly, workloadOnly, neither} = result;
+  const {blend, reviews, total, both, cpuOnly, workloadOnly, neither} = result;
   $('scope').textContent = `${number(rows.length)} eligible runs · ${number(reviews)} reviews per strategy · ${number(total)} failures. Bars show the share of failures selected.`;
-  const strategies = [['Highest CPU', both + cpuOnly], ['Highest workload', both + workloadOnly]];
+  const strategies = [['Highest CPU', both + cpuOnly], ['Highest workload', both + workloadOnly],
+                      ['Combined ranks', blend.hits]];
   bars('coverage', total ? strategies.map(([label, hits]) => ({
     label, value: 100 * hits / total, display: pct(hits, total)
   })) : []);
   if (!total) $('coverage').replaceChildren();
+  $('tradeoff').textContent = !reviews ? 'No reviews selected.' :
+    `Combined ranks selected ${number(blend.hits)} failures in ${number(reviews)} reviews ` +
+    `(${pct(blend.hits, reviews)} precision). Compared with CPU alone, this added ` +
+    `${number(blend.gainedVsCpu)} failures and dropped ${number(blend.lostVsCpu)}. ` +
+    `${number(blend.missedByBothFound)} of the added failures were missed by both individual strategies.`;
   $('overlap').textContent = !rows.length ? 'No runs in this pipeline and date range.' :
     !total ? 'No failures in this group. Coverage is undefined.' :
-    `Failures selected by both · ${number(both)}   |   CPU only · ${number(cpuOnly)}   |   Workload only · ${number(workloadOnly)}   |   Missed by both · ${number(neither)}`;
+    `Failures by individual strategy · Both ${number(both)}   |   CPU only · ${number(cpuOnly)}   |   Workload only · ${number(workloadOnly)}   |   Missed by both · ${number(neither)}`;
 }
 
 function render(){renderCapacity();const f=Object.fromEntries(fields.map(k=>[k,$(k).value]));filtered=selection(data,f);page=0;$('notice').textContent=`${number(filtered.length)} of ${number(data.length)} synthetic runs matched`;metrics();bars('pipelines',[...group(filtered,r=>r.pipeline_name)].sort(([a],[b])=>a.localeCompare(b)).map(([key,r])=>({key,label:key.replaceAll('_',' '),value:100*failures(r)/r.length,display:pct(failures(r),r.length)})),'fail',key=>{$('pipeline').value=key;render();});const failed=filtered.filter(r=>r.target_failed);bars('causes',[...group(failed,r=>r.root_cause)].sort((a,b)=>b[1].length-a[1].length).map(([key,r])=>({key,label:key,value:100*r.length/failed.length,display:pct(r.length,failed.length)})),'',key=>{$('cause').value=key;render();});bars('cpu',[[0,40],[40,60],[60,80],[80,101]].map(([lo,hi])=>{const r=filtered.filter(r=>r.cpu_usage_pct>=lo&&r.cpu_usage_pct<hi);return {label:`${lo}–${Math.min(hi,100)}%`,value:r.length?100*failures(r)/r.length:0,display:pct(failures(r),r.length)};}),'fail');trend();table();}

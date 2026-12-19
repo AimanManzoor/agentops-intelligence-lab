@@ -18,13 +18,14 @@
 <section class="cards" aria-label="Key performance indicators" id="metrics"></section>
 <section class="panel" aria-labelledby="queueTitle">
 <header><div><h2 id="queueTitle">Which runs deserve a review?</h2>
-<p>Compare two priorities with the same number of reviews per day.</p></div>
+<p>Compare three priorities with the same number of reviews per day.</p></div>
 <div><label for="budget">Daily review limit · <output for="budget" id="slots">5</output></label>
 <input type="range" id="budget" min="0" max="24" value="5"></div></header>
 <p id="scope" class="chart-note"></p>
 <div id="coverage"></div>
-<p id="overlap" role="status"></p>
-<p class="chart-note">Each day is ranked separately, highest first. Ties favor lower run IDs. Unused slots expire.
+<p id="tradeoff" role="status"></p>
+<p id="overlap" class="chart-note"></p>
+<p class="chart-note">Each day is ranked separately, highest first. The combined strategy adds the CPU and workload positions and takes the lowest totals. Equal values share a rank. Selection ties favor lower run IDs. Unused slots expire.
 This replay uses pipeline and date filters only. Status and cause are outcomes. Reviewing a failure does not imply it could have been prevented.</p>
 </section>
 <section class="charts">
