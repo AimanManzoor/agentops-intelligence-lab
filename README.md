@@ -10,7 +10,22 @@
 
 [Dashboard source](docs/dashboard/index.html) — a browser-based view of 5,000 reproducible synthetic incidents. Filter by pipeline, outcome, date, or root cause; click chart categories to cross-filter; inspect individual runs and export the current selection as CSV. All calculations happen locally in the browser. No database, API key, production data, or model artifact is required. This is instant analysis of a fixed synthetic sample, not live monitoring or model inference.
 
-To try locally, open `docs/dashboard/index.html` in a browser or run `python -m http.server 8000 --bind 127.0.0.1 --directory docs` and visit `http://localhost:8000/dashboard/`. Regenerate the sample with `python docs/dashboard/export_sample.py` and check calculations with `node --test docs/dashboard/dashboard.test.js`.
+To try locally, open `docs/dashboard/index.html` in a browser or run `python -m http.server 8000 --bind 127.0.0.1 --directory docs` and visit `http://localhost:8000/dashboard/`. Regenerate the sample with `python docs/dashboard/export_sample.py` and check calculations with `node --test docs/dashboard/*.test.js`.
+
+### Which runs deserve a review?
+
+Move **Daily review limit** from 5 to 10 to explore the tradeoff between
+review time and failure coverage. Each strategy ranks the same daily batch
+by descending CPU usage or expected workload. Lower run IDs break ties.
+Unused slots expire. Pipeline and date filters apply, while status and
+root cause stay out of the comparison to avoid selecting on outcomes.
+
+At five slots a day, each strategy reviews 1,045 of 5,000 synthetic runs.
+CPU ranking selects 562 of 1,886 failures and workload selects 533.
+Only 142 failures appear in both queues. The 933 missed by both are a
+starting point for investigating which other signals might help.
+This retrospective comparison assumes the full day's inputs are available
+together. It does not run the trained model or establish preventable failures.
 
 ## 1. Mission and problem
 
@@ -484,5 +499,5 @@ See [evaluation protocol](docs/review_queue_evaluation.md) and
 These are same-generator simulations, not evidence of real-world or temporal
 generalization. Live routing and model artifacts remain unchanged.
 
-Current validation: 72 Python regression tests, 8 workflow scenarios and
-9 dashboard tests. Hosted Actions results must be inspected after pushing.
+Validation coverage includes 72 Python regression tests, 8 workflow scenarios and
+12 dashboard tests. Hosted Actions results must be inspected after pushing.
