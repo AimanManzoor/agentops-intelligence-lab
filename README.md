@@ -12,6 +12,16 @@
 
 To try locally, open `docs/dashboard/index.html` in a browser or run `python -m http.server 8000 --bind 127.0.0.1 --directory docs` and visit `http://localhost:8000/dashboard/`. Regenerate the sample with `python docs/dashboard/export_sample.py` and check calculations with `node --test docs/dashboard/*.test.js`.
 
+### Have the inputs shifted?
+
+Filter by pipeline or date to compare the earliest and latest equal halves.
+A middle run is omitted for odd counts. The panel requires 30 observations
+per half and ignores status and cause. It shows means and the two-sample
+Kolmogorov–Smirnov distance for four pre-run features. A distance of 0.10
+or more prompts inspection. This illustrative cutoff is neither a statistical
+significance test nor a trigger for retraining. Check sample size, seasonality,
+pipeline mix and actual prediction errors before acting.
+
 ### Which runs deserve a review?
 
 Move **Daily review limit** from 5 to 10 to explore the tradeoff between
@@ -507,4 +517,4 @@ These are same-generator simulations, not evidence of real-world or temporal
 generalization. Live routing and model artifacts remain unchanged.
 
 Validation coverage includes 72 Python regression tests, 8 workflow scenarios and
-15 dashboard tests. Hosted Actions results must be inspected after pushing.
+18 dashboard tests. Hosted Actions results must be inspected after pushing.

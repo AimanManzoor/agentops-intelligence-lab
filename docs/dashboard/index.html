@@ -28,6 +28,13 @@
 <p class="chart-note">Each day is ranked separately, highest first. The combined strategy adds the CPU and workload positions and takes the lowest totals. Equal values share a rank. Selection ties favor lower run IDs. Unused slots expire.
 This replay uses pipeline and date filters only. Status and cause are outcomes. Reviewing a failure does not imply it could have been prevented.</p>
 </section>
+<section class="panel" style="margin-top:20px">
+<h2>Have the inputs shifted?</h2>
+<p id="shiftScope" role="status"></p>
+<div class="table-wrap"><table><thead><tr><th>Input</th><th>Earlier mean</th><th>Later mean</th><th>KS distance</th><th>Review</th></tr></thead>
+<tbody id="shiftRows"></tbody></table></div>
+<p class="chart-note">Pipeline and date filters only. KS distance measures the largest gap between cumulative distributions, from 0 to 1. A gap of 0.10 triggers an illustrative review flag. Check sample size and pipeline mix before drawing conclusions about model quality.</p>
+</section>
 <section class="charts">
 <article class="panel"><h2>Failure rate by pipeline</h2><div id="pipelines"></div><p class="chart-note">Select a pipeline name to filter the entire dashboard.</p></article>
 <article class="panel"><h2>Failure cause breakdown</h2><div id="causes"></div><p class="chart-note">Share of failed runs in the current selection.</p></article>
@@ -37,4 +44,4 @@ This replay uses pipeline and date filters only. Status and cause are outcomes. 
 <section class="panel"><header><div><h2>Run explorer</h2><p class="chart-note" id="rowInfo"></p></div><div class="actions"><button id="export" class="primary">Export filtered CSV</button></div></header><div class="table-wrap"><table><thead><tr><th>Run</th><th>Pipeline</th><th>Date</th><th>Status</th><th>CPU</th><th>Memory</th><th>Workload</th><th>Cause</th></tr></thead><tbody id="rows"></tbody></table></div><div class="actions" style="margin-top:12px"><button id="prev">Previous</button><button id="next">Next</button></div></section>
 <p class="chart-note">Dataset: 5,000 seeded simulated incidents from the AgentOps generator. Filters recalculate immediately in your browser. Data is a static sample, not a live production feed. The dashboard does not run the ML model.</p>
 <p><a href="https://github.com/AimanManzoor/agentops-intelligence-lab" style="color:var(--blue)">Source code and evaluation methodology</a></p>
-</main><script src="data.js"></script><script src="capacity.js"></script><script src="dashboard.js"></script></body></html>
+</main><script src="data.js"></script><script src="drift.js"></script><script src="capacity.js"></script><script src="dashboard.js"></script></body></html>

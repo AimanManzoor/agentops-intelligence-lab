@@ -46,7 +46,25 @@ function renderCapacity() {
     `Failures by individual strategy · Both ${number(both)}   |   CPU only · ${number(cpuOnly)}   |   Workload only · ${number(workloadOnly)}   |   Missed by both · ${number(neither)}`;
 }
 
-function render(){renderCapacity();const f=Object.fromEntries(fields.map(k=>[k,$(k).value]));filtered=selection(data,f);page=0;$('notice').textContent=`${number(filtered.length)} of ${number(data.length)} synthetic runs matched`;metrics();bars('pipelines',[...group(filtered,r=>r.pipeline_name)].sort(([a],[b])=>a.localeCompare(b)).map(([key,r])=>({key,label:key.replaceAll('_',' '),value:100*failures(r)/r.length,display:pct(failures(r),r.length)})),'fail',key=>{$('pipeline').value=key;render();});const failed=filtered.filter(r=>r.target_failed);bars('causes',[...group(failed,r=>r.root_cause)].sort((a,b)=>b[1].length-a[1].length).map(([key,r])=>({key,label:key,value:100*r.length/failed.length,display:pct(r.length,failed.length)})),'',key=>{$('cause').value=key;render();});bars('cpu',[[0,40],[40,60],[60,80],[80,101]].map(([lo,hi])=>{const r=filtered.filter(r=>r.cpu_usage_pct>=lo&&r.cpu_usage_pct<hi);return {label:`${lo}–${Math.min(hi,100)}%`,value:r.length?100*failures(r)/r.length:0,display:pct(failures(r),r.length)};}),'fail');trend();table();}
+function renderShift() {
+  const rows = selection(data, {pipeline:$('pipeline').value, from:$('from').value, to:$('to').value});
+  const shift = inputShift(rows);
+  $('shiftRows').replaceChildren();
+  $('shiftScope').textContent = shift ?
+    `First and last ${number(shift.n)} runs in time order${rows.length % 2 ? ' · middle run excluded' : ''}` :
+    'Select at least 60 runs to compare two groups of 30 or more.';
+  if (!shift) return;
+  for (const m of shift.metrics) {
+    const tr = element('tr');
+    for (const value of [m.name, m.earlier.toFixed(3), m.later.toFixed(3), m.gap.toFixed(4)])
+      tr.append(element('td',value));
+    const flag = m.gap >= 0.1 - Number.EPSILON;
+    tr.append(element('td',flag ? 'Inspect' : 'Below threshold',flag ? 'bad' : 'muted'));
+    $('shiftRows').append(tr);
+  }
+}
+
+function render(){renderShift();renderCapacity();const f=Object.fromEntries(fields.map(k=>[k,$(k).value]));filtered=selection(data,f);page=0;$('notice').textContent=`${number(filtered.length)} of ${number(data.length)} synthetic runs matched`;metrics();bars('pipelines',[...group(filtered,r=>r.pipeline_name)].sort(([a],[b])=>a.localeCompare(b)).map(([key,r])=>({key,label:key.replaceAll('_',' '),value:100*failures(r)/r.length,display:pct(failures(r),r.length)})),'fail',key=>{$('pipeline').value=key;render();});const failed=filtered.filter(r=>r.target_failed);bars('causes',[...group(failed,r=>r.root_cause)].sort((a,b)=>b[1].length-a[1].length).map(([key,r])=>({key,label:key,value:100*r.length/failed.length,display:pct(r.length,failed.length)})),'',key=>{$('cause').value=key;render();});bars('cpu',[[0,40],[40,60],[60,80],[80,101]].map(([lo,hi])=>{const r=filtered.filter(r=>r.cpu_usage_pct>=lo&&r.cpu_usage_pct<hi);return {label:`${lo}–${Math.min(hi,100)}%`,value:r.length?100*failures(r)/r.length:0,display:pct(failures(r),r.length)};}),'fail');trend();table();}
 function csv(rows){const keys=['run_id','pipeline_name','started_at','expected_workload','cpu_usage_pct','memory_usage_pct','recent_failure_rate','failure_probability','target_failed','root_cause'];const escape=csvCell;return [keys.join(','),...rows.map(r=>keys.map(k=>escape(r[k])).join(','))].join('\n');}
 if(typeof document!=='undefined'){
  $('budget').addEventListener('input', renderCapacity);
