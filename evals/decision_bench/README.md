@@ -1,0 +1,72 @@
+# Decision Bench · protocol 2.0
+
+A local benchmark across five projects. Start with the five-slot shared queue,
+turn on **Show losses only**, then switch to **Dedicated**. Export your reasoning
+before closing the page. A note cannot override the computed outcome.
+
+## Run from the AgentOps repository root
+
+Use Python 3.12, Node.js 24 and Git. The first command checks out five public
+reference revisions in a separate, ignored directory. It requires internet
+access and runs once. Subsequent evaluations run offline.
+
+```bash
+python3 evals/decision_bench/checkout.py
+python3 evals/decision_bench/run.py --root evals/decision_bench/reference
+```
+
+Expect **REVIEW** and exit code 2. On macOS open the local report separately.
+
+```bash
+open evals/decision_bench/results/DecisionBench.html
+```
+
+For five existing sibling clones, skip checkout and use
+`python3 evals/decision_bench/run.py --root ..`. Expected folder names are in
+[sources.json](sources.json), including the trailing dash in BI-change-impact-lab-.
+The runner checks seven input files against recorded hashes before executing
+code. Run only trusted checkouts. Use `--allow-changes --output rerun` only
+after inspecting differences. The reference commits identify the baseline,
+while actual file hashes identify evaluated inputs. Changes require review.
+
+## Read the results
+
+* **BLOCK (1)** means a required check failed or case counts changed. A process
+  error can also stop execution. Only use results from a completed run.
+* **REVIEW (2)** flags changed inputs or any loss against CPU ranking.
+  This strict policy is illustrative. It is not a significance test.
+* **CHECKS PASSED (0)** means the defined checks passed. It grants no deployment authority.
+
+The JSON and HTML contain results, timings including Node startup, and input
+identifiers. No paid provider or production data is needed. The dashboard
+filters a fixed run. Rerun the command to evaluate changes.
+
+## Research notebook
+
+1. **AgentOps.** [Queue adapter](queue.cjs) evaluates 1, 5 and 10 slots per day.
+   In shared mode it retains every competing run and masks outcomes outside
+   each pipeline for scoring. This depends on the pinned ranker using labels
+   only after selection. The runner reconciles each sum with the pooled totals.
+   Dedicated mode reranks each pipeline independently with its own full budget.
+   Do not add those results to the shared queue.
+2. **Threat Intel.** Nine labeled pairs test evidence freshness, scope and
+   order invariance. They cannot establish the truth of a report.
+3. **Retail.** Seven examples test cents, sign reversal and invalid inputs.
+   A correct decomposition cannot establish causality.
+4. **Fraud.** Fixed illustrative counts compare 16 reviews with 16 labeled
+   hits against 34 with 20. Extra cost is 18 × 15 + 14 × 25 = 620 units.
+   At 2,000 assumed loss per case, 620 / (4 × 2,000) gives 7.75% break-even.
+   The six recovery scenarios test the cost function, not model performance.
+5. **BI.** Run the original SQL and two controlled mutations across three
+   views. Multiplying one total by 0.9 should fail two calculation checks
+   while preserving both schemas. The unrelated directory should still pass.
+
+**Next experiment.** Freeze the ranker and a tolerable payment ETL loss
+before evaluating untouched seeds. Compare the same days at equal budgets,
+track gained and dropped failures, and estimate uncertainty using paired
+blocks of days. The current comparisons overlap and use one synthetic sample.
+
+Run gate tests from the project root with
+`python3 -m unittest discover -s tests -p 'test_decision_bench.py'`.
+The standard test suite checks the gate and queue locally. The full five-project
+replay is a separate manual command.

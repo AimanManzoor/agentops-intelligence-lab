@@ -1,0 +1,66 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Decision Bench • Evaluation lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f4f2;color:#162f30;font:16px/1.55 system-ui}main{max-width:1080px;margin:auto;padding:28px 4%}header,section,article{border:1px solid #d5ded9;border-radius:15px;background:white;padding:22px;margin:15px 0}header{background:#103636;color:white;padding:30px}h1{font-size:clamp(30px,5vw,46px);letter-spacing:-.04em;line-height:1.1;margin:18px 0}h2{letter-spacing:-.03em;margin:0;font-size:23px}p{margin:9px 0}small,summary{font-weight:650}small{letter-spacing:.09em}b{color:#00695a}.flag{display:inline-block;background:#ffdb93;color:#553604;padding:4px 12px;border-radius:8px;font-weight:bold}#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}article{margin:0}strong{display:block;font-size:29px}button,select{font:inherit;background:#146558;color:white;border:none;border-radius:7px;padding:8px 14px;cursor:pointer}label{display:inline-block;margin:9px 10px 9px 0}table{border-collapse:collapse;font-size:14px;width:100%;white-space:nowrap;text-align:left}td,th{padding:10px;border-bottom:1px solid #e1e8e3}th{color:#486565}td{font-variant-numeric:tabular-nums}.scroll{overflow:auto}.warn{background:#fff3dc;color:#793400}.track{display:inline-block;width:95px;background:#dfeee9;height:9px;margin-right:8px;border-radius:5px}.bar{background:#14826f;height:100%;border-radius:5px}summary{cursor:pointer}details{padding:12px 0}pre{overflow:auto;font-size:12px}footer{color:#44615c;font-size:14px}
+</style><main>
+<header><small>DECISION BENCH　 /　 OFFLINE RESEARCH　 02</small><h1>Would you ship this change?</h1><span class="flag" id="decision"></span><p id="reason"></p></header>
+<div id="cards"></div>
+<section><small>01　 /　 AGENTOPS</small><h2>Which queue finds more failures?</h2>
+<p>Compare combined CPU and workload ranks against CPU alone. Shared rows show how one queue distributes failure coverage. Dedicated rows give each pipeline the full budget independently. The pooled summary always shows the shared policy.</p>
+<label>Daily slots <select id="budget"><option>1</option><option selected>5</option><option>10</option></select></label>
+<label>Allocation <select id="scope"><option value="shared">Shared</option><option value="dedicated">Dedicated</option></select></label>
+<label><input id="only" type="checkbox"> Show losses only</label>
+<div id="pool"></div><div class="scroll" id="queue"></div>
+<p>Bars show the share of failures selected. Added and lost count different failed runs. A loss prompts investigation even if the pooled result improves.</p>
+</section>
+<section><small>02　 /　 THREAT INTEL</small><h2>Should the assistant defer?</h2><p>Compare analyst labels as of April 1, 2026 with a 90-day window. Switching report order must preserve the result. Agreement alone cannot verify truth.</p><div class="scroll" id="intel"></div></section>
+<section><small>03　 /　 KROGER RETAIL</small><h2>Does the sales explanation reconcile?</h2><p>Each triple shows total change, basket count effect and spend effect. Reversing the weeks must reverse every sign. Invalid inputs should stop the calculation.</p><div class="scroll" id="retail"></div></section>
+<section><small>04　 /　 FRAUD INVESTIGATION</small><h2>When do extra reviews pay off?</h2>
+<p>Combining rules adds 18 reviews, 4 labeled cases and 14 false reviews. Costs are 15 per review and 25 extra per false review. At an assumed loss of 2,000 units per case, the break-even recovery rate is 7.75%. Negative net gains can still be correct calculations.</p><div class="scroll" id="fraud"></div></section>
+<section><small>05　 /　 BI CHANGE IMPACT</small><h2>Can a valid schema conceal a broken measure?</h2>
+<p>Check means the detector behaved as expected. A failed contract on a deliberately broken view should pass the benchmark. Compare the renamed field with the 10% calculation change.</p><div class="scroll" id="bi"></div></section>
+<section><h2>Record your judgment</h2><p>What would you investigate before changing the queue? This note stays in your downloaded file. It cannot change the benchmark decision.</p>
+<select id="choice" aria-label="Analyst decision"><option>Investigate</option><option>Keep baseline</option><option>Run another trial</option></select>
+<input id="note" aria-label="Review note" placeholder="Your reasoning" style="padding:11px;width:100%;margin:12px 0" maxlength="500">
+<button id="save">Export results and note ↓</button>
+<details><summary>Protocol, source versions and timing</summary><pre id="meta"></pre></details></section>
+<footer>Synthetic exercises · No live systems or model calls · One fixed sample cannot establish production performance.</footer>
+<script>
+const data=__DATA__;
+const el=id=>document.getElementById(id);
+function add(parent,tag,text){let e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
+function table(id,headers,rows){
+ const box=el(id);box.replaceChildren();
+ if(!rows.length){add(box,'p','No matching cases.');return}
+ const tab=add(box,'table',''),head=add(tab,'tr','');
+ headers.forEach(h=>add(head,'th',h));
+ for(const [warn,values] of rows){
+ let tr=add(tab,'tr','');if(warn)tr.className='warn';
+ for(const v of values){
+ if(typeof v==='object' && v!==null && 'fraction' in v){
+ let td=add(tr,'td',''),track=add(td,'span','');track.className='track';
+ let bar=add(track,'div','');bar.className='bar';bar.style.width=v.fraction*100+'%';
+ add(td,'span',(v.fraction*100).toFixed(1)+'%')
+ }else add(tr,'td',Array.isArray(v)?v.join(' / '):v??'Rejected')
+ }
+ }
+}
+const losses=data.ops.filter(r=>r.delta<0);
+el('decision').textContent=data.decision;
+el('reason').textContent=data.decision==='BLOCK'?'A required check failed. Inspect highlighted cases.':
+ losses.length+' queue comparisons lost coverage. '+data.modified.length+' changed source files. Decisions cover all budgets, regardless of filters.';
+for(const [id,name] of [['intel','Evidence cases'],['ops','Queue consistency'],['retail','Sales cases'],['fraud','Recovery scenarios'],['bi','BI contracts']]){
+ let card=add(el('cards'),'article',name);add(card,'strong',data[id].filter(r=>r.ok).length+' / '+data[id].length);add(card,'b','checks passed')
+}
+function refresh(){
+ const rows=data.ops.filter(r=>r.k===+el('budget').value),p=rows[0];
+ el('pool').textContent='Pooled · '+p.combined+' vs '+p.cpu+' failures across '+p.reviews+' reviews per strategy.';
+ table('queue',['Queue','Reviews','CPU','Combined','Coverage','Added','Lost','Net'],rows.filter(r=>r.scope===el('scope').value&&(!el('only').checked||r.delta<0)).map(r=>[!r.ok||r.delta<0,[r.group,r.reviews??"Shared",r.cpu,r.combined,r.failures?{fraction:r.combined/r.failures}:'—',r.added,r.lost,(r.delta>0?'+':'')+r.delta]]))
+}
+el('scope').onchange=el('budget').onchange=el('only').onchange=refresh;refresh();
+for(const id of ['intel','retail'])table(id,['Case','Expected','Observed','Reversed','Check'],data[id].map(r=>[!r.ok,[r.case,r.expected,r.actual,r.reversed,r.ok?'Pass':'Fail']]));
+for(const id of ['fraud','bi'])table(id,['Case','Expected','Observed',id==='fraud'?'Extra cost':'Contract','Check'],data[id].map(r=>[!r.ok,[r.case,r.expected,r.actual,r.detail,r.ok?'Pass':'Fail']]));
+const {ops,intel,retail,fraud,bi,...meta}=data;
+el('meta').textContent=JSON.stringify(meta,null,2);
+el('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...data,review:{choice:el('choice').value,note:el('note').value,allocation:el('scope').value,slots:+el('budget').value}},null,2)],{type:'application/json'}));a.download='review.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+</script></main></html>

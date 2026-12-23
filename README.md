@@ -6,6 +6,20 @@
 
 > **Scope and safety:** This is a portfolio/research prototype using synthetic data. Its risk probabilities and recommendations are **not validated for production decisions**. It does not currently take autonomous remediation actions.
 
+## Decision Bench · Would you ship this change?
+
+**At five shared daily review slots, combined ranking found 58 more failures overall and four fewer in payment ETL.** The aggregate result alone would hide that loss. The local [Decision Bench guide](evals/decision_bench/README.md) shows how to reproduce the result, compare staffing policies and export a human review note.
+
+| Benchmark | Cases | Question |
+| --- | ---: | --- |
+| AgentOps | 33 | Who gains or loses coverage under a fixed budget? |
+| Threat Intel | 9 | Does evidence quality still trigger review if report order changes? |
+| Kroger Retail | 7 | Does reversing the weeks reverse the explanation? |
+| Fraud Investigation | 6 | At which recovery rate does the extra work pay off? |
+| BI Change Impact | 9 | Can we catch a wrong total even when the columns match? |
+
+The pinned synthetic run passed all **64 checks** and returned **REVIEW**. Correct calculations and acceptable operational outcomes are separate decisions. No model calls or automatic releases occur in this benchmark.
+
 ## Interactive BI dashboard
 
 [Dashboard source](docs/dashboard/index.html) — a browser-based view of 5,000 reproducible synthetic incidents. Filter by pipeline, outcome, date, or root cause; click chart categories to cross-filter; inspect individual runs and export the current selection as CSV. All calculations happen locally in the browser. No database, API key, production data, or model artifact is required. This is instant analysis of a fixed synthetic sample, not live monitoring or model inference.

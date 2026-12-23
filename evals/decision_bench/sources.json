@@ -1,0 +1,18 @@
+{
+  "commits": {
+    "Threat-intel-rag-assistant": "5084552be02dc57a1a2c7ff7cf2c0e47192e7f87",
+    "agentops-intelligence-lab": "61c49793cd5e0558d79f542ae63ad22857b3b5e9",
+    "kroger-retail": "f7f00d1c6b980ee229f9a3825d3d6b6d83b80d64",
+    "fraud-investigation-lab": "0f7a35c65359c7132533708056fd9ea5aed8daf4",
+    "BI-change-impact-lab-": "64c3e39dd6a3b7c1884a25fad2cb295252964b0f"
+  },
+  "files": {
+    "Threat-intel-rag-assistant/src/evidence_reliability.py": "a49f5fe0e24a62005e6e1619cc7da24f75cef0647908f84c8d000a7fae27cbb3",
+    "agentops-intelligence-lab/docs/dashboard/data.js": "be4569973831bf75d45fc12de83320e03dde5c6f9f04b3050ed125afc6e17445",
+    "agentops-intelligence-lab/docs/dashboard/capacity.js": "acd59151e0793b829e0c93202ce9953d653aa93f6da586fbe3fbe2728a0b7aa5",
+    "kroger-retail/dashboard/sales_bridge.py": "fb67ca319dd0bc3074fc7f9e705e4901c7099af83d921f86aaf17985331d401c",
+    "fraud-investigation-lab/src/fraud_economics.py": "9ad1c20014d4730061bfb251cab292b588ddbeb4d643a35931682ba67849f548",
+    "BI-change-impact-lab-/src/contract_check.py": "a3f6eebb3b81f25a2f33aad0db22ef86c1252bfe51a58f22ee9bc455315191e3",
+    "BI-change-impact-lab-/examples/retail.sql": "9cb09ad2374a5dac8b309d2114e35f0fc429d47194b937194b76f5ea1cf330f0"
+  }
+}
