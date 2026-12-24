@@ -10,6 +10,16 @@
 
 **At five shared daily review slots, combined ranking found 58 more failures overall and four fewer in payment ETL.** The aggregate result alone would hide that loss. The local [Decision Bench guide](evals/decision_bench/README.md) shows how to reproduce the result, compare staffing policies and export a human review note.
 
+### How often does the combined ranking win?
+
+In **Decision Bench → How stable is the difference?**, switch between one,
+seven and fourteen-day resampling blocks. At five daily review slots the
+combined queue beat CPU ranking on 88 of 209 days, tied on 73 and lost on 48.
+The seven-day block bootstrap puts the pooled gain at **+30 to +85** failures
+selected over the sample horizon (95% interval). Payment ETL spans **−20 to +11**.
+That uncertainty is why the observed payment loss deserves a closer look.
+[Method and limits](evals/decision_bench/README.md#how-stable-is-the-difference).
+
 | Benchmark | Cases | Question |
 | --- | ---: | --- |
 | AgentOps | 33 | Who gains or loses coverage under a fixed budget? |

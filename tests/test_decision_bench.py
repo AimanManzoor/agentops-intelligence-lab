@@ -45,3 +45,28 @@ class GateTests(TestCase):
         self.assertEqual(five["dedicated", "event_processing"], -1)
         self.r["ops"] = rows
         self.assertEqual(verdict(self.r), "REVIEW")
+
+
+class StabilityTests(TestCase):
+    def test_partial_block_preserves_horizon(self):
+        from evals.decision_bench.run import interval
+        for size in (1, 7, 14):
+            self.assertEqual(interval([2] * 15, size), [30, 30])
+            self.assertEqual(interval([-1] * 15, size), [-15, -15])
+
+    def test_daily_balance_and_full_circle(self):
+        from evals.decision_bench.run import stability
+        result = stability([1, -2, 0, 1, 0, 0, 0] * 2)
+        self.assertEqual((result["wins"], result["ties"], result["losses"]), (4, 8, 2))
+        self.assertEqual(result["intervals"]["14"], [0, 0])
+        self.assertEqual(result["intervals"]["7"], [0, 0])
+
+    def test_reproducible_and_invalid_lengths(self):
+        from evals.decision_bench.run import interval, block_starts
+        values = list(range(-10, 11))
+        expected = interval(values, 7)
+        block_starts.cache_clear()
+        self.assertEqual(interval(values, 7), expected)
+        for size in (0, 22):
+            with self.assertRaises(ValueError):
+                interval(values, size)

@@ -2,8 +2,14 @@
 <title>Decision Bench • Evaluation lab</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f1f4f2;color:#162f30;font:16px/1.55 system-ui}main{max-width:1080px;margin:auto;padding:28px 4%}header,section,article{border:1px solid #d5ded9;border-radius:15px;background:white;padding:22px;margin:15px 0}header{background:#103636;color:white;padding:30px}h1{font-size:clamp(30px,5vw,46px);letter-spacing:-.04em;line-height:1.1;margin:18px 0}h2{letter-spacing:-.03em;margin:0;font-size:23px}p{margin:9px 0}small,summary{font-weight:650}small{letter-spacing:.09em}b{color:#00695a}.flag{display:inline-block;background:#ffdb93;color:#553604;padding:4px 12px;border-radius:8px;font-weight:bold}#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}article{margin:0}strong{display:block;font-size:29px}button,select{font:inherit;background:#146558;color:white;border:none;border-radius:7px;padding:8px 14px;cursor:pointer}label{display:inline-block;margin:9px 10px 9px 0}table{border-collapse:collapse;font-size:14px;width:100%;white-space:nowrap;text-align:left}td,th{padding:10px;border-bottom:1px solid #e1e8e3}th{color:#486565}td{font-variant-numeric:tabular-nums}.scroll{overflow:auto}.warn{background:#fff3dc;color:#793400}.track{display:inline-block;width:95px;background:#dfeee9;height:9px;margin-right:8px;border-radius:5px}.bar{background:#14826f;height:100%;border-radius:5px}summary{cursor:pointer}details{padding:12px 0}pre{overflow:auto;font-size:12px}footer{color:#44615c;font-size:14px}
+
+#intervals{display:grid;gap:8px;margin:14px 0}.rangeRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);align-items:center;gap:10px;font-size:14px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.axis{position:relative;background:#edf1ef;height:24px;border-radius:4px}
+.axis:after{content:"";position:absolute;left:50%;height:100%;border-left:1px dashed #34504c}
+.band,.point{position:absolute;top:8px;height:8px;border-radius:6px}
+.point{top:5px;width:4px;height:14px;background:#102f30;transform:translateX(-50%);z-index:1}
 </style><main>
-<header><small>DECISION BENCH　 /　 OFFLINE RESEARCH　 02</small><h1>Would you ship this change?</h1><span class="flag" id="decision"></span><p id="reason"></p></header>
+<header><small>DECISION BENCH　 /　 OFFLINE RESEARCH　 02.1</small><h1>Would you ship this change?</h1><span class="flag" id="decision"></span><p id="reason"></p></header>
 <div id="cards"></div>
 <section><small>01　 /　 AGENTOPS</small><h2>Which queue finds more failures?</h2>
 <p>Compare combined CPU and workload ranks against CPU alone. Shared rows show how one queue distributes failure coverage. Dedicated rows give each pipeline the full budget independently. The pooled summary always shows the shared policy.</p>
@@ -11,7 +17,13 @@
 <label>Allocation <select id="scope"><option value="shared">Shared</option><option value="dedicated">Dedicated</option></select></label>
 <label><input id="only" type="checkbox"> Show losses only</label>
 <div id="pool"></div><div class="scroll" id="queue"></div>
-<p>Bars show the share of failures selected. Added and lost count different failed runs. A loss prompts investigation even if the pooled result improves.</p>
+<h2>How stable is the difference?</h2>
+<label>Resample in blocks of <select id="block"><option value="1">1 day</option><option value="7" selected>7 days</option><option value="14">14 days</option></select></label>
+<p id="balance" aria-live="polite"></p>
+<div id="intervals"></div>
+<p>Each bar shows a 95% bootstrap interval for the change in failures selected versus CPU alone over the same time span. The dark mark is the observed change. The dashed line is zero. Amber intervals include zero. The pooled reference stays visible. Try different block lengths to see how sensitive the estimate is to neighboring days.</p>
+<p>These exploratory ranges use 2,000 paired resamples of synthetic days. They do not change the review decision or establish future performance.</p>
+<p>Coverage bars show the share of failures selected. Added and lost count different failed runs. A loss prompts investigation even if the pooled result improves.</p>
 </section>
 <section><small>02　 /　 THREAT INTEL</small><h2>Should the assistant defer?</h2><p>Compare analyst labels as of April 1, 2026 with a 90-day window. Switching report order must preserve the result. Agreement alone cannot verify truth.</p><div class="scroll" id="intel"></div></section>
 <section><small>03　 /　 KROGER RETAIL</small><h2>Does the sales explanation reconcile?</h2><p>Each triple shows total change, basket count effect and spend effect. Reversing the weeks must reverse every sign. Invalid inputs should stop the calculation.</p><div class="scroll" id="retail"></div></section>
@@ -52,15 +64,37 @@ el('reason').textContent=data.decision==='BLOCK'?'A required check failed. Inspe
 for(const [id,name] of [['intel','Evidence cases'],['ops','Queue consistency'],['retail','Sales cases'],['fraud','Recovery scenarios'],['bi','BI contracts']]){
  let card=add(el('cards'),'article',name);add(card,'strong',data[id].filter(r=>r.ok).length+' / '+data[id].length);add(card,'b','checks passed')
 }
+function drawRanges(rows) {
+ const parent=el('intervals'), size=el('block').value;
+ parent.replaceChildren();
+ const bounds=r=>r.stability.intervals[size];
+ const extent=Math.max(1,...rows.flatMap(r=>[...bounds(r),r.delta].map(Math.abs)));
+ const pos=x=>50+47*x/extent;
+ const signed=x=>x>0?'+'+x:String(x);
+ for(const r of rows){
+   const [lo,hi]=bounds(r), row=add(parent,'div','');
+   row.className='rangeRow';
+   add(row,'span',r.group==='All'?'Pooled':r.group.replaceAll('_',' '));
+   const axis=add(row,'div','');axis.className='axis';
+   const band=add(axis,'span','');band.className='band';
+   band.style.left=pos(lo)+'%';band.style.width=(pos(hi)-pos(lo))+'%';
+   band.style.background=lo>0?'#14826f':hi<0?'#b84236':'#d79529';
+   const point=add(axis,'span','');point.className='point';point.style.left=pos(r.delta)+'%';
+   add(row,'span',signed(r.delta)+' ['+signed(lo)+', '+signed(hi)+']');
+ }
+}
 function refresh(){
  const rows=data.ops.filter(r=>r.k===+el('budget').value),p=rows[0];
+ const s=p.stability;
+ el('balance').textContent='Pooled over '+s.days+' days · '+s.wins+' wins · '+s.ties+' ties · '+s.losses+' losses by daily failure count.';
+ drawRanges([p,...rows.filter(r=>r.scope===el('scope').value&&(!el('only').checked||r.delta<0))]);
  el('pool').textContent='Pooled · '+p.combined+' vs '+p.cpu+' failures across '+p.reviews+' reviews per strategy.';
  table('queue',['Queue','Reviews','CPU','Combined','Coverage','Added','Lost','Net'],rows.filter(r=>r.scope===el('scope').value&&(!el('only').checked||r.delta<0)).map(r=>[!r.ok||r.delta<0,[r.group,r.reviews??"Shared",r.cpu,r.combined,r.failures?{fraction:r.combined/r.failures}:'—',r.added,r.lost,(r.delta>0?'+':'')+r.delta]]))
 }
-el('scope').onchange=el('budget').onchange=el('only').onchange=refresh;refresh();
+el('block').onchange=el('scope').onchange=el('budget').onchange=el('only').onchange=refresh;refresh();
 for(const id of ['intel','retail'])table(id,['Case','Expected','Observed','Reversed','Check'],data[id].map(r=>[!r.ok,[r.case,r.expected,r.actual,r.reversed,r.ok?'Pass':'Fail']]));
 for(const id of ['fraud','bi'])table(id,['Case','Expected','Observed',id==='fraud'?'Extra cost':'Contract','Check'],data[id].map(r=>[!r.ok,[r.case,r.expected,r.actual,r.detail,r.ok?'Pass':'Fail']]));
 const {ops,intel,retail,fraud,bi,...meta}=data;
 el('meta').textContent=JSON.stringify(meta,null,2);
-el('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...data,review:{choice:el('choice').value,note:el('note').value,allocation:el('scope').value,slots:+el('budget').value}},null,2)],{type:'application/json'}));a.download='review.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+el('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...data,review:{choice:el('choice').value,note:el('note').value,blockDays:+el('block').value,allocation:el('scope').value,slots:+el('budget').value}},null,2)],{type:'application/json'}));a.download='review.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 </script></main></html>

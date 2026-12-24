@@ -1,4 +1,4 @@
-# Decision Bench · protocol 2.0
+# Decision Bench · protocol 2.1
 
 A local benchmark across five projects. Start with the five-slot shared queue,
 turn on **Show losses only**, then switch to **Dedicated**. Export your reasoning
@@ -40,6 +40,32 @@ while actual file hashes identify evaluated inputs. Changes require review.
 The JSON and HTML contain results, timings including Node startup, and input
 identifiers. No paid provider or production data is needed. The dashboard
 filters a fixed run. Rerun the command to evaluate changes.
+
+## How stable is the difference?
+
+Compare combined ranking and CPU on the same runs every day. Count a win
+when combined selects more failed runs, a loss for fewer, and a tie otherwise.
+A tie can conceal different selections. The runner reconciles daily differences
+against the full replay and checks that shared pipeline differences sum to the
+pooled result each day. Days without runs for a pipeline contribute zero.
+
+At five daily slots the pooled queue won 88 days, tied 73 and lost 48.
+The net gain was 58 failures over 209 synthetic days. The seven-day bootstrap
+interval was +30 to +85. Payment ETL in that same queue lost four, with an
+interval from −20 to +11. Investigate the observed loss before claiming harm.
+
+**Method.** Draw circular blocks of paired daily differences with replacement,
+wrapping from the last day to the first. Trim the last block to 209 days.
+Sum each resample and report the nearest-rank 2.5th and 97.5th percentiles of
+2,000 totals (seed 20261223). Each comparison uses the same calendar draws.
+Use 1 and 14 days to check sensitivity around the seven-day default. At one
+slot the lower bound moves from +1 at seven days to −1 at fourteen days.
+
+These are exploratory, pointwise intervals from one synthetic history.
+They assume comparable days over time. Neither independence across pipelines
+nor stability under drift is established. No correction for multiple comparisons
+is applied. A zero-crossing interval leaves the direction unresolved.
+The gate remains based on observed losses. It never auto-approves a release.
 
 ## Research notebook
 

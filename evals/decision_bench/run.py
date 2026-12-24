@@ -6,6 +6,8 @@ from datetime import date
 import hashlib
 import json
 import runpy
+import random
+from functools import lru_cache
 import subprocess
 import time
 
@@ -84,17 +86,68 @@ def evidence(path):
     return results
 
 
+DRAWS = 2000
+SEED = 20261223
+BLOCKS = (1, 7, 14)
+
+
+@lru_cache(maxsize=3)
+def block_starts(n, length):
+    """Use identical day draws across policies, budgets and pipelines."""
+    rng = random.Random(SEED)
+    return tuple(
+        tuple(rng.randrange(n) for _ in range(0, n, length))
+        for _ in range(DRAWS)
+    )
+
+
+def interval(daily, length):
+    """Circular moving-block bootstrap of the total over one observed horizon."""
+    n = len(daily)
+    if not 1 <= length <= n:
+        raise ValueError("Block length must be between one and the number of days")
+    prefix = [0]
+    for value in daily + daily:
+        prefix.append(prefix[-1] + value)
+    full = [prefix[i + length] - prefix[i] for i in range(n)]
+    last = (n - 1) % length + 1
+    tail = [prefix[i + last] - prefix[i] for i in range(n)]
+    totals = sorted(
+        sum(full[i] for i in starts[:-1]) + tail[starts[-1]]
+        for starts in block_starts(n, length)
+    )
+    return [totals[DRAWS // 40 - 1], totals[DRAWS * 39 // 40 - 1]]
+
+
+def stability(daily):
+    return dict(
+        days=len(daily),
+        wins=sum(x > 0 for x in daily),
+        ties=daily.count(0),
+        losses=sum(x < 0 for x in daily),
+        intervals={str(k): interval(daily, k) for k in BLOCKS},
+    )
+
+
 def queue(path):
-    data = json.loads(
+    payload = json.loads(
         subprocess.check_output(["node", str(HERE / "queue.cjs"), str(path)], text=True)
     )
+    data = payload["rows"]
+    dates = [date.fromisoformat(d) for d in payload["dates"]]
+    if len(dates) < max(BLOCKS) or any((b-a).days != 1 for a,b in zip(dates,dates[1:])):
+        raise ValueError("Expected consecutive calendar days")
     for r in data:
+        if len(r["daily"]) != len(dates):
+            raise ValueError("Incomplete daily observations")
+        r["stability"] = stability(r["daily"])
         r["delta"] = r["combined"] - r["cpu"]
         r["ok"] = (
             (
                 r["scope"] == "shared"
                 or (r["reviews"] == r["slots"] and r["reviews"] > 0)
             )
+            and sum(r["daily"]) == r["delta"]
             and r["delta"] == r["added"] - r["lost"]
             and 0 <= r["lost"] <= r["cpu"]
             and 0 <= r["added"] <= r["combined"]
@@ -109,6 +162,12 @@ def queue(path):
             sum(r[key] for r in slices) == total[key]
             for key in ("failures", "cpu", "workload", "combined", "added", "lost")
         )
+        total["ok"] &= all(
+            sum(r["daily"][i] for r in slices)==delta
+            for i,delta in enumerate(total["daily"])
+        )
+    for r in data:
+        del r["daily"]
     return data
 
 
@@ -240,7 +299,8 @@ def main():
             f"Source mismatch {changed}. Review before using --allow-changes."
         )
     report = dict(
-        protocol="2.0",
+        protocol="2.1",
+        bootstrap=dict(draws=DRAWS, seed=SEED, days_per_block=BLOCKS, level=0.95),
         files=actual,
         reference=baseline["commits"],
         modified=changed,
