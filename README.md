@@ -8,6 +8,8 @@
 
 ## Decision Bench · Would you ship this change?
 
+[Open the automated replay](https://github.com/AimanManzoor/agentops-intelligence-lab/actions/workflows/decision-bench.yml) and select a run to see which queues lost coverage. A green run means all 64 checks passed and 33 queue comparisons matched the pinned benchmark. **The release still needs human review** because seven comparisons caught fewer failures than CPU ranking.
+
 **At five shared daily review slots, combined ranking found 58 more failures overall and four fewer in payment ETL.** The aggregate result alone would hide that loss. The local [Decision Bench guide](evals/decision_bench/README.md) shows how to reproduce the result, compare staffing policies and export a human review note.
 
 ### How often does the combined ranking win?

@@ -92,7 +92,23 @@ before evaluating untouched seeds. Compare the same days at equal budgets,
 track gained and dropped failures, and estimate uncertainty using paired
 blocks of days. The current comparisons overlap and use one synthetic sample.
 
-Run gate tests from the project root with
-`python3 -m unittest discover -s tests -p 'test_decision_bench.py'`.
-The standard test suite checks the gate and queue locally. The full five-project
-replay is a separate manual command.
+## Automated replay
+
+On pushes to main or a manual Actions run, Decision Bench fetches the five
+pinned public revisions and runs in a temporary directory. The summary lists
+the seven losses against CPU ranking. No HTML or raw run data is uploaded as
+an artifact. This checks reproducibility on fixed inputs. It does not test
+the latest commits of the five projects or authorize deployment.
+
+After checkout, run the same check locally from the AgentOps root.
+
+```bash
+python3 -m evals.decision_bench.ci
+python3 -m unittest discover -s tests -p 'test_decision*.py'
+```
+
+The wrapper returns zero only for the expected REVIEW result with matching
+inputs and counts. A changed count in either direction requires investigation.
+For example, one extra inventory catch could conceal one fewer payment catch
+in the shared total. Inspect the affected queue and review the protocol before
+changing the expected counts in [ci.py](ci.py). Never refresh them automatically.
