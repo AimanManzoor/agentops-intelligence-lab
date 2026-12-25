@@ -112,3 +112,25 @@ inputs and counts. A changed count in either direction requires investigation.
 For example, one extra inventory catch could conceal one fewer payment catch
 in the shared total. Inspect the affected queue and review the protocol before
 changing the expected counts in [ci.py](ci.py). Never refresh them automatically.
+
+## Shared queue costs
+
+After the reference checkout, try the five-slot break-even scenario.
+
+```bash
+python3 -m evals.decision_bench.ci --review-cost 10 --other-miss 100 --payment-miss 1550
+```
+
+Actions defaults to 10 USD per review, 100 USD per other miss and 2,000 USD
+per payment miss. All inputs are nonnegative whole dollars. For each ranking,
+multiply every review by its cost, then add the costs of missed payment and
+other failures. The calculation uses only shared pipeline counts reconciled
+to the total. Dedicated queues are separate staffing experiments.
+
+Positive CPU minus combined cost favors combined. Equal review volume cancels
+the review charge within each budget, but it matters across budgets. At five
+slots, the difference is 62 times the other miss cost minus four times the
+payment miss cost. This assumes every caught failure avoids the full modeled
+loss. Actual intervention effectiveness, incident severity and staffing
+costs would require operational evidence. The replay tests fixed synthetic
+outcomes and leaves release approval with a human.

@@ -12,6 +12,23 @@
 
 **At five shared daily review slots, combined ranking found 58 more failures overall and four fewer in payment ETL.** The aggregate result alone would hide that loss. The local [Decision Bench guide](evals/decision_bench/README.md) shows how to reproduce the result, compare staffing policies and export a human review note.
 
+### When does catching more failures cost more?
+
+With five shared slots per day, combined ranking catches 62 more non-payment
+failures and four fewer payment failures. If each other miss costs $100,
+the rankings tie at **$1,550 per payment miss**. Above that, CPU ranking
+has lower modeled cost. Both use 1,045 reviews across the replay.
+
+| Assumed payment miss | Combined ranking vs CPU |
+|---:|---:|
+| $100 | $5,800 lower cost |
+| $1,550 | Equal cost |
+| $2,000 | $1,800 higher cost |
+
+[Change the cost assumptions](evals/decision_bench/README.md#shared-queue-costs)
+or inspect the Actions run summary for all three staffing budgets. These are
+synthetic scenarios. The release decision remains **REVIEW**.
+
 ### How often does the combined ranking win?
 
 In **Decision Bench → How stable is the difference?**, switch between one,

@@ -8,6 +8,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
+from .cost import summary as cost_summary
 from .run import HERE, SIZES, verdict
 
 # Protocol 2.1 expected failures caught (CPU, combined) at 1, 5, 10 slots.
@@ -67,14 +68,20 @@ def check(report, code):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, default=HERE / "reference")
+    parser.add_argument("--review-cost", type=int, default=10)
+    parser.add_argument("--other-miss", type=int, default=100)
+    parser.add_argument("--payment-miss", type=int, default=2000)
     args = parser.parse_args()
     with TemporaryDirectory() as folder:
         run = subprocess.run([sys.executable, str(HERE / "run.py"),
                               "--root", str(args.root), "--output", folder])
         if run.returncode not in (0, 2):
             raise SystemExit(f"Replay failed with exit code {run.returncode}")
-        summary = check(json.loads((Path(folder) / "benchmark.json").read_text()),
-                        run.returncode)
+        report = json.loads((Path(folder) / "benchmark.json").read_text())
+        summary = check(report, run.returncode)
+        summary += "\n\n" + cost_summary(
+            report["ops"], args.review_cost, args.other_miss, args.payment_miss
+        )
     print(summary)
     if path := os.getenv("GITHUB_STEP_SUMMARY"):
         with open(path, "a", encoding="utf-8") as output:
