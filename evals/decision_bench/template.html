@@ -8,6 +8,12 @@
 .axis:after{content:"";position:absolute;left:50%;height:100%;border-left:1px dashed #34504c}
 .band,.point{position:absolute;top:8px;height:8px;border-radius:6px}
 .point{top:5px;width:4px;height:14px;background:#102f30;transform:translateX(-50%);z-index:1}
+#sim{margin:20px 0;background:#eff6f3;border-radius:12px;padding:18px}
+#fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
+#fields input{display:block;width:100%;font:inherit;background:white;border:1px solid #9ab5ac;border-radius:6px;padding:8px}
+#impact{font-size:1.25rem;font-weight:700;overflow-wrap:anywhere}
+#guard{padding:8px;border-left:4px solid #14826f}
+#guard.warn{border-color:#b84236}
 </style><main>
 <header><small>DECISION BENCH　 /　 OFFLINE RESEARCH　 02.1</small><h1>Would you ship this change?</h1><span class="flag" id="decision"></span><p id="reason"></p></header>
 <div id="cards"></div>
@@ -17,6 +23,19 @@
 <label>Allocation <select id="scope"><option value="shared">Shared</option><option value="dedicated">Dedicated</option></select></label>
 <label><input id="only" type="checkbox"> Show losses only</label>
 <div id="pool"></div><div class="scroll" id="queue"></div>
+<div id="sim">
+<h2>What would the shared queue cost?</h2>
+<p>Set whole-dollar costs and the most additional payment failures you would accept over the replay. Change daily slots above to compare staffing levels.</p>
+<div id="fields">
+<label>Each review ($)<input type="number" id="review" min="0" max="1000000" value="10"></label>
+<label>Other miss ($)<input type="number" id="other" min="0" max="1000000" value="100"></label>
+<label>Payment miss ($)<input type="number" id="payment" min="0" max="1000000" value="2000"></label>
+<label>Extra misses allowed<input type="number" id="tolerance" min="0" max="1000000" value="0"></label>
+</div>
+<button id="resetCosts">Reset assumptions</button>
+<div aria-live="polite"><p id="impact"></p><p id="totals"></p><p id="guard"></p></div>
+<p>All shared groups count, even when filtered. This scenario assumes each catch avoids the full loss. It cannot change the release decision.</p>
+</div>
 <h2>How stable is the difference?</h2>
 <label>Resample in blocks of <select id="block"><option value="1">1 day</option><option value="7" selected>7 days</option><option value="14">14 days</option></select></label>
 <p id="balance" aria-live="polite"></p>
@@ -83,7 +102,39 @@ function drawRanges(rows) {
    add(row,'span',signed(r.delta)+' ['+signed(lo)+', '+signed(hi)+']');
  }
 }
+__SCENARIO__
+const fields = [...document.querySelectorAll('#fields input')];
+const money = n => '$'+n.toLocaleString('en-US');
+let scenario = null;
+function updateCosts(){
+  const shared = el('scope').value === 'shared';
+  el('sim').hidden = !shared;
+  scenario = null;
+  el('save').disabled = false;
+  if(!shared) return;
+  const assumptions = Object.fromEntries(fields.map(f=>[f.id,f.valueAsNumber]));
+  scenario = simulate(data.ops,+el('budget').value,assumptions);
+  el('guard').hidden = !scenario;
+  if(!scenario){
+    el('save').disabled = true;
+    el('impact').textContent = fields.some(f=>!Number.isInteger(f.valueAsNumber)||!f.validity.valid)
+      ? 'Enter whole numbers from 0 to 1,000,000 to calculate and export.'
+      : 'Queue checks failed. Costs and export unavailable.';
+    el('totals').textContent = '';
+    return;
+  }
+  const {cpu,combined,difference,extraPaymentMisses:n,withinTolerance}=scenario;
+  el('impact').textContent = difference===0 ? 'Both rankings cost the same'
+    : 'Combined costs '+money(Math.abs(difference))+(difference>0?' less':' more');
+  el('totals').textContent = 'CPU '+money(cpu)+' · Combined '+money(combined)+' · '+scenario.reviews+' reviews each';
+  el('guard').className = withinTolerance?'':'warn';
+  el('guard').textContent = (withinTolerance?'Within limit':'Over limit')+' · Combined has '+
+    Math.abs(n)+(n<0?' fewer':' extra')+' payment misses. Limit '+assumptions.tolerance+'.';
+}
+fields.forEach(f=>f.oninput=updateCosts);
+el('resetCosts').onclick=()=>{fields.forEach(f=>f.value=f.defaultValue);updateCosts()};
 function refresh(){
+ updateCosts();
  const rows=data.ops.filter(r=>r.k===+el('budget').value),p=rows[0];
  const s=p.stability;
  el('balance').textContent='Pooled over '+s.days+' days · '+s.wins+' wins · '+s.ties+' ties · '+s.losses+' losses by daily failure count.';
@@ -96,5 +147,5 @@ for(const id of ['intel','retail'])table(id,['Case','Expected','Observed','Rever
 for(const id of ['fraud','bi'])table(id,['Case','Expected','Observed',id==='fraud'?'Extra cost':'Contract','Check'],data[id].map(r=>[!r.ok,[r.case,r.expected,r.actual,r.detail,r.ok?'Pass':'Fail']]));
 const {ops,intel,retail,fraud,bi,...meta}=data;
 el('meta').textContent=JSON.stringify(meta,null,2);
-el('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...data,review:{choice:el('choice').value,note:el('note').value,blockDays:+el('block').value,allocation:el('scope').value,slots:+el('budget').value}},null,2)],{type:'application/json'}));a.download='review.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+el('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...data,review:{scenario,choice:el('choice').value,note:el('note').value,blockDays:+el('block').value,allocation:el('scope').value,slots:+el('budget').value}},null,2)],{type:'application/json'}));a.download='review.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 </script></main></html>

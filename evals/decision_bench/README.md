@@ -115,6 +115,17 @@ changing the expected counts in [ci.py](ci.py). Never refresh them automatically
 
 ## Shared queue costs
 
+Regenerate DecisionBench.html after updating the repository. The simulator
+uses the selected daily budget and all shared groups even when **Show losses
+only** is checked. Dedicated mode hides it because each pipeline has a separate
+budget. Enter whole values from zero to one million. The tolerance is the
+maximum net increase in missed payment failures over the entire replay vs CPU.
+It defaults to zero. This compares counts, not the identities of affected runs.
+
+**Export results and note** includes the assumptions, modeled costs and risk
+comparison under `review.scenario` for a valid shared scenario. Dedicated
+exports set that field to null. Resetting assumptions preserves daily slots.
+
 After the reference checkout, try the five-slot break-even scenario.
 
 ```bash

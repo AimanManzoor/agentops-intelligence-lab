@@ -320,6 +320,7 @@ def main():
     html = (
         (HERE / "template.html")
         .read_text()
+        .replace("__SCENARIO__", (HERE / "scenario.cjs").read_text())
         .replace("__DATA__", payload.replace("<", r"\u003c"))
     )
     (out / "benchmark.json").write_text(payload)

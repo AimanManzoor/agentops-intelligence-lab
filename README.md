@@ -12,6 +12,15 @@
 
 **At five shared daily review slots, combined ranking found 58 more failures overall and four fewer in payment ETL.** The aggregate result alone would hide that loss. The local [Decision Bench guide](evals/decision_bench/README.md) shows how to reproduce the result, compare staffing policies and export a human review note.
 
+### Try the interactive cost simulator
+
+[Generate the offline report](evals/decision_bench/README.md#run-from-the-agentops-repository-root)
+and select **Shared** with five daily slots. Under **What would the shared
+queue cost?**, lower the payment miss cost from $2,000 to $100. Combined
+ranking becomes cheaper but still misses four additional payments. Raise the
+tolerance to four and watch the warning change. Only the scenario changes.
+The benchmark still requires human review.
+
 ### When does catching more failures cost more?
 
 With five shared slots per day, combined ranking catches 62 more non-payment
