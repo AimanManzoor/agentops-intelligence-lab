@@ -14,6 +14,9 @@
 #impact{font-size:1.25rem;font-weight:700;overflow-wrap:anywhere}
 #guard{padding:8px;border-left:4px solid #14826f}
 #guard.warn{border-color:#b84236}
+#advisor{background:white;padding:16px;border:1px solid #cadaD6;border-radius:10px}
+#advisor label{font-weight:600}
+#suggestion{color:#12564e;font-weight:650}
 </style><main>
 <header><small>DECISION BENCH　 /　 OFFLINE RESEARCH　 02.1</small><h1>Would you ship this change?</h1><span class="flag" id="decision"></span><p id="reason"></p></header>
 <div id="cards"></div>
@@ -34,6 +37,12 @@
 </div>
 <button id="resetCosts">Reset assumptions</button>
 <div aria-live="polite"><p id="impact"></p><p id="totals"></p><p id="guard"></p></div>
+<div id="advisor">
+<small>DECISION ADVISOR · OFFLINE RULES</small>
+<p id="evidence"></p>
+<label><input type="checkbox" id="reviewed"> I reviewed the costs, payment risk and uncertainty. Show the next step.</label>
+<p id="suggestion" aria-live="polite"></p>
+</div>
 <p>All shared groups count, even when filtered. This scenario assumes each catch avoids the full loss. It cannot change the release decision.</p>
 </div>
 <h2>How stable is the difference?</h2>
@@ -105,15 +114,39 @@ function drawRanges(rows) {
 __SCENARIO__
 const fields = [...document.querySelectorAll('#fields input')];
 const money = n => '$'+n.toLocaleString('en-US');
-let scenario = null;
+let scenario = null, advice = null;
+const suggestions = {
+  LIMIT_EXCEEDED:'Keep the baseline. The observed payment loss exceeds your limit. Inspect the missed runs before another trial.',
+  HIGHER_COST:'Keep the baseline. Combined ranking costs more under these assumptions.',
+  COST_TIE:'Costs tie. Compare on fresh days before choosing a ranking.',
+  UNCERTAIN:'Collect more evidence. The observed loss fits your limit, but the interval extends beyond it.',
+  OFFLINE_TRIAL:'Test combined ranking on unseen days. Modeled costs are lower and the payment interval stays within the limit. Deployment still requires separate review.'
+};
+function showAdvice(){
+  const toggle = el('reviewed');
+  advice = advise(data, scenario, +el('block').value, toggle.checked);
+  toggle.disabled = !advice;
+  el('suggestion').textContent = advice?.action ? suggestions[advice.action] : '';
+  if(!advice){
+    el('evidence').textContent = 'Advice unavailable. Check the benchmark, reference inputs and cost assumptions.';
+    return;
+  }
+  const {blockDays,range,cpuCaught,combinedCaught}=advice.evidence;
+  el('evidence').textContent = 'Payment ETL · CPU caught '+cpuCaught+' failures and combined caught '+combinedCaught+
+    '. Estimated change in payment misses (95% bootstrap interval, '+blockDays+'-day blocks): '+
+    range[0]+' to '+range[1]+'. Negative values mean fewer misses.';
+}
+el('reviewed').onchange=showAdvice;
 function updateCosts(){
   const shared = el('scope').value === 'shared';
   el('sim').hidden = !shared;
-  scenario = null;
+  scenario = advice = null;
+  el('reviewed').checked = false;
   el('save').disabled = false;
   if(!shared) return;
   const assumptions = Object.fromEntries(fields.map(f=>[f.id,f.valueAsNumber]));
   scenario = simulate(data.ops,+el('budget').value,assumptions);
+  showAdvice();
   el('guard').hidden = !scenario;
   if(!scenario){
     el('save').disabled = true;
@@ -147,5 +180,5 @@ for(const id of ['intel','retail'])table(id,['Case','Expected','Observed','Rever
 for(const id of ['fraud','bi'])table(id,['Case','Expected','Observed',id==='fraud'?'Extra cost':'Contract','Check'],data[id].map(r=>[!r.ok,[r.case,r.expected,r.actual,r.detail,r.ok?'Pass':'Fail']]));
 const {ops,intel,retail,fraud,bi,...meta}=data;
 el('meta').textContent=JSON.stringify(meta,null,2);
-el('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...data,review:{scenario,choice:el('choice').value,note:el('note').value,blockDays:+el('block').value,allocation:el('scope').value,slots:+el('budget').value}},null,2)],{type:'application/json'}));a.download='review.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+el('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...data,review:{scenario,advice,choice:el('choice').value,note:el('note').value,blockDays:+el('block').value,allocation:el('scope').value,slots:+el('budget').value}},null,2)],{type:'application/json'}));a.download='review.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 </script></main></html>

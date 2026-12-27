@@ -12,6 +12,18 @@
 
 **At five shared daily review slots, combined ranking found 58 more failures overall and four fewer in payment ETL.** The aggregate result alone would hide that loss. The local [Decision Bench guide](evals/decision_bench/README.md) shows how to reproduce the result, compare staffing policies and export a human review note.
 
+### Decision advisor · Can a cheaper queue still be too risky?
+
+Generate the [offline report](evals/decision_bench/README.md#run-from-the-agentops-repository-root).
+Try five shared slots, a $100 payment miss, a $100 other miss and four extra
+misses allowed. Check the review box to reveal the next step.
+
+**The combined ranking costs $5,800 less in this simulation, yet the advisor
+asks for more evidence.** Four extra payment misses meet the stated limit,
+but the seven-day bootstrap interval spans 11 fewer to 20 more. The
+[decision rules](evals/decision_bench/README.md#decision-advisor) explain
+what would change that suggestion. No external AI service or deployment is involved.
+
 ### Try the interactive cost simulator
 
 [Generate the offline report](evals/decision_bench/README.md#run-from-the-agentops-repository-root)

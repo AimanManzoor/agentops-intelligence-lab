@@ -145,3 +145,29 @@ payment miss cost. This assumes every caught failure avoids the full modeled
 loss. Actual intervention effectiveness, incident severity and staffing
 costs would require operational evidence. The replay tests fixed synthetic
 outcomes and leaves release approval with a human.
+
+## Decision advisor
+
+Regenerate the HTML after pulling. The offline rules use the shared payment
+ETL row at the selected budget. A catch prevents one modeled miss, so an
+interval for combined minus CPU catches of [−20, +11] becomes [−11, +20]
+for extra misses. This describes resampled historical days. It cannot guarantee
+future performance.
+
+Review the costs and evidence, then check the acknowledgment box. The first
+applicable rule wins.
+
+| Condition | Suggested next step |
+|---|---|
+| Observed extra misses exceed tolerance | Keep CPU and investigate missed runs |
+| Combined costs more | Keep CPU under the current assumptions |
+| Costs tie | Gather fresh comparisons |
+| Interval upper bound exceeds tolerance | Collect more evidence |
+| Otherwise | Evaluate combined on unseen days |
+
+A blocked benchmark, changed sources, unavailable interval or invalid inputs
+suppress advice. Dedicated queues are outside scope. Editing costs, capacity,
+filters or block size resets acknowledgment. The JSON export records
+`review.advice` with evidence and the rule result alongside the analyst's own
+choice. Acknowledgment is a local UI action. It neither authenticates a
+reviewer nor changes the benchmark verdict or authorizes deployment.

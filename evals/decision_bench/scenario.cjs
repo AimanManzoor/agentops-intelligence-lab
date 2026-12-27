@@ -26,4 +26,28 @@ function simulate(rows, k, assumptions) {
     difference:cpu-combined, extraPaymentMisses,
     withinTolerance:extraPaymentMisses <= tolerance};
 }
-if (typeof module !== 'undefined') module.exports = {simulate};
+
+// A trial suggestion never authorizes deployment. The interval is for catches,
+// so negate and reverse its endpoints to express additional missed payments.
+function advise(report, scenario, blockDays, reviewed) {
+  if (!scenario || !['REVIEW','CHECKS PASSED'].includes(report.decision) ||
+      report.modified.length || ![1,7,14].includes(blockDays)) return null;
+  const row = report.ops.find(r => r.scope === 'shared' &&
+    r.group === 'payment_etl' && r.k === scenario.slots);
+  const bounds = row?.stability?.intervals?.[blockDays];
+  if (!Array.isArray(bounds) || bounds.length !== 2 ||
+      !bounds.every(Number.isFinite) || bounds[0] > bounds[1]) return null;
+  const range = [-bounds[1], -bounds[0]];
+  const limit = scenario.assumptions.tolerance;
+  const evidence = {blockDays, range, limit, cpuCaught:row.cpu, combinedCaught:row.combined};
+  if (!reviewed) return {evidence, reviewed:false, action:null};
+  let action;
+  if (!scenario.withinTolerance) action = 'LIMIT_EXCEEDED';
+  else if (scenario.difference < 0) action = 'HIGHER_COST';
+  else if (scenario.difference === 0) action = 'COST_TIE';
+  else if (range[1] > limit) action = 'UNCERTAIN';
+  else action = 'OFFLINE_TRIAL';
+  return {evidence, reviewed:true, action};
+}
+
+if (typeof module !== 'undefined') module.exports = {simulate, advise};
