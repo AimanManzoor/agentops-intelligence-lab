@@ -82,6 +82,11 @@ def main():
         summary += "\n\n" + cost_summary(
             report["ops"], args.review_cost, args.other_miss, args.payment_miss
         )
+        shadow = subprocess.run(
+            ["node", str(HERE / "shadow.cjs"), str(Path(folder) / "benchmark.json")],
+            check=True, stdout=subprocess.PIPE, text=True
+        )
+        summary += "\n\n" + shadow.stdout
     print(summary)
     if path := os.getenv("GITHUB_STEP_SUMMARY"):
         with open(path, "a", encoding="utf-8") as output:

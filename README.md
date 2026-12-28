@@ -12,6 +12,23 @@
 
 **At five shared daily review slots, combined ranking found 58 more failures overall and four fewer in payment ETL.** The aggregate result alone would hide that loss. The local [Decision Bench guide](evals/decision_bench/README.md) shows how to reproduce the result, compare staffing policies and export a human review note.
 
+### Shadow evaluation · Right numbers, wrong decision
+
+At five shared slots, a cost-only rule copied every requested number correctly
+and still recommended three premature offline trials. The clearest example is
+a $5,800 modeled saving with a limit of three additional payment misses.
+The observed increase is four. The advisor flags the limit breach.
+
+| Candidate on eight synthetic boundary cases | Actions matching policy | Premature trials |
+|---|---:|---:|
+| Reference advisor | 8/8 | 0 |
+| Cost-only rule | 4/8 | 3 |
+
+[Try a local model against the same cases](evals/decision_bench/README.md#shadow-evaluation).
+GitHub Actions checks the rules and the deliberately weak control. These are
+policy checks on a fixed replay, not measured LLM performance. Candidate
+answers cannot change the release decision.
+
 ### Decision advisor · Can a cheaper queue still be too risky?
 
 Generate the [offline report](evals/decision_bench/README.md#run-from-the-agentops-repository-root).

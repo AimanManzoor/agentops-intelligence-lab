@@ -171,3 +171,46 @@ filters or block size resets acknowledgment. The JSON export records
 `review.advice` with evidence and the rule result alongside the analyst's own
 choice. Acknowledgment is a local UI action. It neither authenticates a
 reviewer nor changes the benchmark verdict or authorizes deployment.
+
+## Shadow evaluation
+
+After generating the pinned report, run the comparison from the project root.
+
+```bash
+node evals/decision_bench/shadow.cjs evals/decision_bench/results/benchmark.json
+```
+
+The eight labels in [shadow.cjs](shadow.cjs) test the five-slot shared queue
+with seven-day blocks. Move tolerance from three to four (observed misses)
+or 19 to 20 (interval upper bound). Move payment cost one dollar either side
+of $1,550. A final case checks that a limit breach takes priority over cost.
+
+The intentionally incomplete control considers cost alone. CI expects four
+passes and three premature trials. The fourth error chooses higher cost
+as the reason instead of the limit breach. A change to these outcomes or
+the reference actions fails the replay. The release stays under human review.
+
+### Optional model comparison
+
+Use a trusted, already installed local Ollama model. Start the local service,
+run `ollama list`, then enter the exact local model name when prompted below.
+Choose a local model, since a cloud-backed model could send inputs off device.
+
+```bash
+printf 'Installed model name: '
+read -r model
+node evals/decision_bench/shadow.cjs evals/decision_bench/results/benchmark.json "$model"
+```
+
+The runner sends only the policy and four synthetic numbers via standard
+input to eight separate CLI calls. It never submits review notes, raw
+pipeline records or expected labels. Each call has a 60-second timeout.
+Elapsed time includes process startup and any model loading. Invalid JSON,
+extra fields, incorrect evidence or a wrong action fail the candidate run
+with a nonzero exit. Command failures stop evaluation. Raw responses are
+excluded from the summary.
+
+The prompt supplies the rules, so this tests instruction following and
+numeric consistency. It cannot measure general factual accuracy, actual
+savings or deployment readiness. Repeat across seeds and held-out cases
+before generalizing. No candidate can approve a release.
