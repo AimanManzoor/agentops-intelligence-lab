@@ -214,3 +214,41 @@ The prompt supplies the rules, so this tests instruction following and
 numeric consistency. It cannot measure general factual accuracy, actual
 savings or deployment readiness. Repeat across seeds and held-out cases
 before generalizing. No candidate can approve a release.
+
+## Compare advisors
+
+After generating the pinned benchmark, run these commands from the project
+root. The second command opens the local HTML file on macOS.
+
+```bash
+node evals/decision_bench/tournament.cjs
+open evals/decision_bench/results/AdvisorComparison.html
+```
+
+The default comparison runs three rules without any model calls. The slider
+changes the relative penalty for suggesting an offline trial when the policy
+would defer. Every other failure costs one point. Inspect **Interval above
+limit** at a tolerance of 19. The upper bound is 20. Allowing one miss of
+slack leads to a premature trial. Requiring one miss of buffer defers even
+when the upper bound equals the limit, costing two failed cases.
+
+For an optional comparison with two installed local Ollama models, follow
+the local model precautions above. Enter distinct names from `ollama list`.
+
+```bash
+printf 'First local model: '
+read -r first
+printf 'Second local model: '
+read -r second
+node evals/decision_bench/tournament.cjs evals/decision_bench/results/benchmark.json "$first" "$second" &&
+open evals/decision_bench/results/AdvisorComparison.html
+```
+
+Each model receives eight sequential calls. A successful comparison writes
+over the previous scorecard next to the input report. Command errors stop
+the comparison and leave the previous file in place. Invalid answers count
+as failures. The report shows total elapsed milliseconds including startup.
+One run cannot establish latency or accuracy on new cases. Set the penalty
+with the operations team before comparing candidates. It is a preference,
+not an estimate of financial loss. The scorecard never changes the release
+verdict.

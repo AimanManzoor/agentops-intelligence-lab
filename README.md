@@ -12,6 +12,23 @@
 
 **At five shared daily review slots, combined ranking found 58 more failures overall and four fewer in payment ETL.** The aggregate result alone would hide that loss. The local [Decision Bench guide](evals/decision_bench/README.md) shows how to reproduce the result, compare staffing policies and export a human review note.
 
+### Interactive scorecard · When does accuracy lose?
+
+[Open the comparison guide](evals/decision_bench/README.md#compare-advisors).
+Generate the offline scorecard and move the penalty slider from 1× to 3×.
+One rule passes seven cases but suggests a trial too early. Another passes
+six and defers twice. The better choice depends on how much those mistakes
+matter to the team.
+
+| Cost of an early trial | One miss of slack | One miss of buffer | Lower penalty |
+|---|---:|---:|---|
+| 1 point | 1 | 2 | Slack |
+| 2 points | 2 | 2 | Tie |
+| 3 points | 3 | 2 | Buffer |
+
+These are synthetic policy comparisons. Pick an advisor to inspect each
+decision or add locally installed models to the same scorecard.
+
 ### Shadow evaluation · Right numbers, wrong decision
 
 At five shared slots, a cost-only rule copied every requested number correctly

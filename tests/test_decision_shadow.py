@@ -58,3 +58,51 @@ printf '%s' "$REPLY"
     def test_ineligible_replay(self):
         for changes in (dict(decision="BLOCK"), dict(modified=["x"]), dict(files={})):
             self.assertNotEqual(self.replay(**changes).returncode, 0)
+
+    def test_tournament_crossover(self):
+        script = """
+        const {rank,tournament} = require('./tournament.cjs');
+        const entries = tournament(JSON.parse(require('fs').readFileSync(0,'utf8')),[]);
+        console.log(JSON.stringify([1,2,3].map(w=>rank(entries,w)
+          .map(s=>[s.name,s.passed,s.penalty]))));
+        """
+        results = json.loads(subprocess.check_output(
+            ["node", "-e", script], cwd=HERE, text=True, input=json.dumps(self.report)
+        ))
+        self.assertEqual(results[0][0], ["One miss of slack", 7, 1])
+        self.assertEqual([r[2] for r in results[1]], [2, 2, 7])
+        self.assertEqual(results[2][0], ["One miss of buffer", 6, 2])
+        self.assertEqual(results[2][2], ["Cost only", 4, 10])
+
+    def test_tournament_browser(self):
+        import shutil
+        if not shutil.which("google-chrome"):
+            self.skipTest("Chrome unavailable")
+        with tempfile.TemporaryDirectory() as temp:
+            report = Path(temp) / "benchmark.json"
+            report.write_text(json.dumps(self.report))
+            subprocess.run(["node", str(HERE / "tournament.cjs"), str(report)],
+                           check=True, capture_output=True)
+            page = report.with_name("AdvisorComparison.html")
+            checks = """
+            <script>
+            function expect(ok){if(!ok) throw Error('Bad comparison')}
+            expect(byId('lead').textContent.includes('buffer'));
+            byId('weight').value=2;
+            byId('weight').dispatchEvent(new Event('input'));
+            expect(byId('lead').textContent.startsWith('Tie'));
+            byId('weight').value=1;
+            byId('weight').dispatchEvent(new Event('input'));
+            expect(byId('lead').textContent.includes('slack'));
+            byId('pick').selectedIndex=2;
+            byId('pick').dispatchEvent(new Event('change'));
+            expect(document.querySelectorAll('#cases .warn').length===4);
+            document.body.dataset.passed='yes';
+            </script>
+            """
+            page.write_text(page.read_text().replace("</html>", checks + "</html>"))
+            dom = subprocess.check_output([
+                "google-chrome", "--headless", "--disable-gpu",
+                f"--user-data-dir={temp}/profile", "--dump-dom", page.as_uri()
+            ], text=True, timeout=30)
+            self.assertIn('data-passed="yes"', dom)

@@ -74,17 +74,20 @@ function evaluate(report, model, predict = candidate) {
   });
 }
 
+function requireInstalled(model) {
+  if (!/^[a-zA-Z0-9][\w.:/-]*$/.test(model)) throw Error('Invalid model name');
+  const installed = spawnSync('ollama', ['show', model], {
+    timeout:10000, stdio:'ignore', env:{...process.env, OLLAMA_HOST:'127.0.0.1:11434'}
+  });
+  if (installed.status !== 0) throw Error('Start Ollama and choose an installed model from ollama list');
+}
+
 function main() {
   const [file, model, ...rest] = process.argv.slice(2);
   if (!file || rest.length || (model !== undefined && !/^[a-zA-Z0-9][\w.:/-]*$/.test(model)))
     throw Error('Usage: node shadow.cjs benchmark.json [installed-model]');
   const report = JSON.parse(readFileSync(file, 'utf8'));
-  if (model) {
-    const installed = spawnSync('ollama', ['show', model], {
-      timeout:10000, stdio:'ignore', env:{...process.env, OLLAMA_HOST:'127.0.0.1:11434'}
-    });
-    if (installed.status !== 0) throw Error('Start Ollama and choose an installed model from ollama list');
-  }
+  if (model) requireInstalled(model);
   const rows = evaluate(report, model);
   const count = key => rows.filter(r => r[key]).length;
   console.log('### Shadow evaluation · ' + (model || 'cost-only rule (no LLM)'));
@@ -102,4 +105,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = {score, evaluate, prompt};
+module.exports = {score, evaluate, prompt, requireInstalled};

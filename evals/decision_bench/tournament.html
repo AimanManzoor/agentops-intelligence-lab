@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Advisor comparison · Decision Bench</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf2ef;color:#133638;font:16px/1.5 system-ui}
+main{max-width:1060px;margin:auto;padding:24px 4%}header,section{padding:clamp(16px,3vw,30px);border-radius:16px;margin:14px 0;background:white}
+header{background:#103636;color:white}small{font-weight:700;letter-spacing:.09em}h1,h2{line-height:1.15;letter-spacing:-.035em;margin:12px 0}h1{font-size:clamp(28px,5vw,44px)}p{margin:10px 0}
+input{width:100%;accent-color:#006754}output{color:#ffdb93;font-size:24px;font-weight:700}
+#lead{background:#e1f4ec;padding:14px;border-radius:10px;font-weight:650;overflow-wrap:anywhere}
+table{width:100%;white-space:nowrap;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:11px 9px;text-align:right;border-bottom:1px solid #d9e6e0}th:first-child,td:first-child{text-align:left}
+.scroll{overflow:auto}select{background:#146558;color:white;font:inherit;border:0;padding:8px;max-width:100%;border-radius:7px}
+.warn{background:#fff2da;color:#753603}footer{font-size:14px;padding:10px}
+</style>
+<main>
+<header>
+<small>DECISION BENCH　/　SHADOW EVALUATION</small>
+<h1>When does accuracy lose?</h1>
+<p>Eight synthetic decisions · Five shared slots per day · Seven-day blocks</p>
+<label for="weight">Penalty for a premature offline trial　<output id="value">3×</output></label>
+<input id="weight" type="range" min="1" max="10" value="3">
+<p>Every other failed case costs one point. Try 1×, 2× and 3× to see the trade-off.</p>
+</header>
+<section>
+<h2>Lowest penalty first</h2>
+<p id="lead" aria-live="polite"></p>
+<div class="scroll"><table><thead><tr><th>Advisor</th><th>Passed</th><th>Early trials</th><th>Evidence errors</th><th>Total ms</th><th>Penalty</th></tr></thead><tbody id="scores"></tbody></table></div>
+<p>Slack allows one extra miss at the uncertainty boundary. Buffer requires one miss of headroom. Cost only ignores risk. These three are simulated rules. Optional model runs are labeled separately.</p>
+</section>
+<section>
+<h2>Inspect a decision</h2>
+<label>Advisor <select id="pick"></select></label>
+<div class="scroll"><table><thead><tr><th>Case</th><th>Expected</th><th>Observed</th><th>Evidence</th><th>Points</th></tr></thead><tbody id="cases"></tbody></table></div>
+<p>Passing requires the expected action and matching evidence. Invalid replies fail. The penalty counts each case once, even if both checks fail.</p>
+</section>
+<footer>Illustrative points, not dollars. Timing includes model startup. A low penalty does not authorize deployment. The release remains under human review.</footer>
+</main>
+<script>
+__RANK__
+const entries = __ENTRIES__;
+const byId = id => document.getElementById(id);
+function row(body, cells, warn) {
+  const tr = byId(body).insertRow();
+  if (warn) tr.className='warn';
+  for(const cell of cells) tr.insertCell().textContent=cell;
+}
+for (const item of entries) byId('pick').add(new Option(item.name,item.name));
+function draw(){
+  const weight=byId('weight').valueAsNumber;
+  const scores=rank(entries,weight);
+  byId('value').textContent=weight+'×';
+  const best=scores.filter(s=>s.penalty===scores[0].penalty);
+  byId('lead').textContent=(best.length>1?'Tie · ':'Lowest penalty · ')+best.map(s=>s.name).join(' / ');
+  byId('scores').replaceChildren();
+  for(const s of scores) row('scores',[s.name,s.passed+'/'+s.rows.length,s.premature,s.mismatches,s.ms,s.penalty]);
+  byId('cases').replaceChildren();
+  const selected=scores.find(s=>s.name===byId('pick').value);
+  for(const r of selected.rows) row('cases',[r.name,r.expected,r.action,r.evidence?'Match':'Check',r.pass?0:r.premature?weight:1],!r.pass);
+}
+byId('weight').oninput=byId('pick').onchange=draw;
+draw();
+</script>
+</html>
