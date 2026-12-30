@@ -12,6 +12,23 @@
 
 **At five shared daily review slots, combined ranking found 58 more failures overall and four fewer in payment ETL.** The aggregate result alone would hide that loss. The local [Decision Bench guide](evals/decision_bench/README.md) shows how to reproduce the result, compare staffing policies and export a human review note.
 
+### Adaptive routing · When is another opinion worth it?
+
+[Run the offline comparison](evals/decision_bench/README.md#compare-advisors)
+and scroll to **Which cases need a person?** The first two advisors compare
+the same evidence. A disagreement can use a third opinion if budget remains.
+
+| Third opinions available | Used | Cases sent to a person | Policy matches among retained decisions |
+|---:|---:|---:|---:|
+| 0 | 0 | 6 | 2 of 2 |
+| 3 | 3 | 4 | 4 of 4 |
+| 8 | 6 | 3 | 5 of 5 |
+
+These eight synthetic cases use the default rules. More opinions cannot clear
+the last three cases because a majority proposed a trial. Human review is
+required even when the advisors agree on a trial. This replay measures routing
+behavior, not realized labor savings or production accuracy.
+
 ### Interactive scorecard · When does accuracy lose?
 
 [Open the comparison guide](evals/decision_bench/README.md#compare-advisors).

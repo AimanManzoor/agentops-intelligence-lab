@@ -13,6 +13,9 @@ table{width:100%;white-space:nowrap;border-collapse:collapse;font-size:14px;font
 th,td{padding:11px 9px;text-align:right;border-bottom:1px solid #d9e6e0}th:first-child,td:first-child{text-align:left}
 .scroll{overflow:auto}select{background:#146558;color:white;font:inherit;border:0;padding:8px;max-width:100%;border-radius:7px}
 .warn{background:#fff2da;color:#753603}footer{font-size:14px;padding:10px}
+#panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:15px 0}
+#panel select{display:block;width:100%}
+#load{padding:12px;background:#e1f4ec;border-radius:8px;font-weight:650}
 </style>
 <main>
 <header>
@@ -35,10 +38,26 @@ th,td{padding:11px 9px;text-align:right;border-bottom:1px solid #d9e6e0}th:first
 <div class="scroll"><table><thead><tr><th>Case</th><th>Expected</th><th>Observed</th><th>Evidence</th><th>Points</th></tr></thead><tbody id="cases"></tbody></table></div>
 <p>Passing requires the expected action and matching evidence. Invalid replies fail. The penalty counts each case once, even if both checks fail.</p>
 </section>
+<section>
+<small>ROUTING REPLAY</small>
+<h2>Which cases need a person?</h2>
+<p>Choose two advisors and a third to resolve disagreements. Every proposed trial that wins a vote goes to a person. Invalid evidence and unresolved cases also need review.</p>
+<div id="panel">
+<label>First advisor<select id="first"></select></label>
+<label>Second advisor<select id="second"></select></label>
+<label>Third opinion<select id="third"></select></label>
+</div>
+<label for="budget">Third opinions available across eight cases　<b id="available"></b></label>
+<input id="budget" type="range" min="0" max="8" value="3">
+<p id="load" aria-live="polite"></p>
+<div class="scroll"><table><thead><tr><th>Case</th><th>Third used</th><th>Route</th><th>Reason</th><th>Policy match</th></tr></thead><tbody id="routes"></tbody></table></div>
+<p>Disagreements consume the budget in table order. Scores exclude deferred cases. All responses were recorded in advance. Moving the slider simulates demand and makes no model calls.</p>
+</section>
 <footer>Illustrative points, not dollars. Timing includes model startup. A low penalty does not authorize deployment. The release remains under human review.</footer>
 </main>
 <script>
 __RANK__
+__ROUTE__
 const entries = __ENTRIES__;
 const byId = id => document.getElementById(id);
 function row(body, cells, warn) {
@@ -47,6 +66,35 @@ function row(body, cells, warn) {
   for(const cell of cells) tr.insertCell().textContent=cell;
 }
 for (const item of entries) byId('pick').add(new Option(item.name,item.name));
+const selectors=['first','second','third'].map(byId);
+function replay(){
+  const budget=byId('budget').valueAsNumber;
+  byId('available').textContent=budget;
+  byId('routes').replaceChildren();
+  const panel=selectors.map(s=>entries[s.selectedIndex]);
+  const inputs=panel.map(p=>({name:p.name,rows:p.rows.map(({name,action,evidence})=>({name,action,evidence}))}));
+  let outcome;
+  try { outcome=route(inputs,budget); }
+  catch(error){ byId('load').textContent=error.message; return; }
+  let deferred=0, matches=0;
+  outcome.results.forEach((r,i)=>{
+    const match=r.action===panel[0].rows[i].expected;
+    if(!r.action) deferred++;
+    else if(match) matches++;
+    row('routes',[r.name,r.third?'Yes':'No',r.action || 'Human review',r.reason,
+      !r.action?'—':match?'Yes':'No'],!match);
+  });
+  const retained=outcome.results.length-deferred;
+  byId('load').textContent=deferred+' need human review · '+outcome.used+' third opinions used · '+
+    (retained?matches+' of '+retained+' retained decisions match policy':'No decisions retained');
+}
+selectors.forEach((select,i)=>{
+  for(const item of entries) select.add(new Option(item.name,item.name));
+  select.selectedIndex=[2,1,0][i];
+  select.onchange=replay;
+});
+byId('budget').oninput=replay;
+replay();
 function draw(){
   const weight=byId('weight').valueAsNumber;
   const scores=rank(entries,weight);

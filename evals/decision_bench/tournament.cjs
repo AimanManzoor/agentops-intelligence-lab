@@ -1,5 +1,6 @@
 // Local comparison only. Never send candidate text or review notes to the page.
 const {readFileSync, writeFileSync} = require('node:fs');
+const {route} = require('./routing.cjs');
 const path = require('node:path');
 const {evaluate, requireInstalled} = require('./shadow.cjs');
 
@@ -46,6 +47,7 @@ if (require.main === module) {
   const source = file || path.join(__dirname, 'results', 'benchmark.json');
   const entries = tournament(JSON.parse(readFileSync(source, 'utf8')), models);
   const html = readFileSync(path.join(__dirname, 'tournament.html'), 'utf8')
+    .replace('__ROUTE__', () => route.toString())
     .replace('__RANK__', () => rank.toString())
     .replace('__ENTRIES__', () => JSON.stringify(entries).replaceAll('<', '\\u003c'));
   const out = path.join(path.dirname(source), 'AdvisorComparison.html');

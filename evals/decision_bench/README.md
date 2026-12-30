@@ -252,3 +252,24 @@ One run cannot establish latency or accuracy on new cases. Set the penalty
 with the operations team before comparing candidates. It is a preference,
 not an estimate of financial loss. The scorecard never changes the release
 verdict.
+
+### Replay adaptive routing
+
+Regenerate the comparison after updating. In **Which cases need a person?**
+keep Cost only and One miss of buffer as the first pair, with One miss of
+slack as the third. Move the budget from zero to three to eight. You can
+also select model responses if you included local models in the comparison.
+
+- A malformed action or evidence mismatch goes to a person immediately.
+- A disagreement consumes one third opinion in case order if available.
+  No remaining budget, an invalid response or three different votes all
+  require human review.
+- A majority for an offline trial always requires human review. Other
+  agreements are retained as suggestions only.
+
+The router receives case names, actions and evidence checks. Expected labels
+are used only afterward to score retained decisions. Compare that score with
+the number deferred. A high match rate can hide low coverage. Advisors can
+also share the same error. This is a simulation over previously collected
+answers, so it saves no inference calls. The penalty slider scores individual
+advisors separately and cannot change a routing decision.

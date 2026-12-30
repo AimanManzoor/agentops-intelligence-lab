@@ -74,6 +74,43 @@ printf '%s' "$REPLY"
         self.assertEqual(results[2][0], ["One miss of buffer", 6, 2])
         self.assertEqual(results[2][2], ["Cost only", 4, 10])
 
+    def test_routing_budget_and_answer_key_isolation(self):
+        script = """
+        const assert = require('node:assert/strict');
+        const {route} = require('./routing.cjs');
+        const {tournament} = require('./tournament.cjs');
+        const report = JSON.parse(require('fs').readFileSync(0,'utf8'));
+        const panel = tournament(report,[]).reverse();
+        for(const [budget,used,human] of [[0,0,6],[3,3,4],[8,6,3]]){
+          const replay = route(panel,budget);
+          assert.equal(replay.used,used);
+          assert.equal(replay.results.filter(r=>!r.action).length,human);
+          replay.results.forEach((r,i)=>{
+            if(r.action) assert.equal(r.action,panel[0].rows[i].expected);
+            assert.notEqual(r.action,'OFFLINE_TRIAL');
+          });
+        }
+        const before = route(panel,8);
+        for(const p of panel) for(const row of p.rows){
+          for(const key of ['expected','pass','premature','agrees'])
+            Object.defineProperty(row,key,{get(){throw Error('Label leakage')}});
+        }
+        assert.deepEqual(route(panel,8),before);
+        assert.throws(()=>route(panel,-1));
+        assert.throws(()=>route([panel[0],panel[0],panel[2]],3));
+        panel[2].rows[0].evidence=false;
+        assert.equal(route(panel,8).results[0].reason,'Check third response');
+        panel[2].rows[0].evidence=true;
+        panel[2].rows[0].action='COST_TIE';
+        assert.equal(route(panel,8).results[0].reason,'No majority');
+        panel[0].rows[0].action='INVALID';
+        assert.equal(route(panel,8).results[0].third,false);
+        panel[0].rows[0].name='different case';
+        assert.throws(()=>route(panel,3));
+        """
+        subprocess.run(["node", "-e", script], cwd=HERE, text=True,
+                       input=json.dumps(self.report), check=True)
+
     def test_tournament_browser(self):
         import shutil
         if not shutil.which("google-chrome"):
@@ -97,6 +134,15 @@ printf '%s' "$REPLY"
             byId('pick').selectedIndex=2;
             byId('pick').dispatchEvent(new Event('change'));
             expect(document.querySelectorAll('#cases .warn').length===4);
+            expect(byId('load').textContent.includes('4 need human review'));
+            byId('budget').value=8;
+            byId('budget').dispatchEvent(new Event('input'));
+            expect(byId('load').textContent.includes('3 need human review'));
+            expect(byId('routes').rows.length===8);
+            byId('second').selectedIndex=2;
+            byId('second').dispatchEvent(new Event('change'));
+            expect(byId('routes').rows.length===0);
+            expect(byId('load').textContent.includes('three different'));
             document.body.dataset.passed='yes';
             </script>
             """
