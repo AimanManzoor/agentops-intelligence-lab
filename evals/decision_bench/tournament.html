@@ -11,11 +11,15 @@ input{width:100%;accent-color:#006754}output{color:#ffdb93;font-size:24px;font-w
 #lead{background:#e1f4ec;padding:14px;border-radius:10px;font-weight:650;overflow-wrap:anywhere}
 table{width:100%;white-space:nowrap;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 th,td{padding:11px 9px;text-align:right;border-bottom:1px solid #d9e6e0}th:first-child,td:first-child{text-align:left}
-.scroll{overflow:auto}select{background:#146558;color:white;font:inherit;border:0;padding:8px;max-width:100%;border-radius:7px}
+.scroll{overflow:auto}button,select{background:#146558;color:white;font:inherit;border:0;padding:8px;max-width:100%;border-radius:7px}
 .warn{background:#fff2da;color:#753603}footer{font-size:14px;padding:10px}
 #panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:15px 0}
 #panel select{display:block;width:100%}
 #load{padding:12px;background:#e1f4ec;border-radius:8px;font-weight:650}
+button{cursor:pointer}button:disabled{opacity:.45;cursor:default}
+#observed{padding:16px;background:#f3f7f5;border-radius:10px;margin-top:16px}
+#reasons{display:flex;gap:10px;flex-wrap:wrap}
+#reasons span{background:#ffedce;padding:5px 10px;border-radius:6px}
 </style>
 <main>
 <header>
@@ -51,6 +55,13 @@ th,td{padding:11px 9px;text-align:right;border-bottom:1px solid #d9e6e0}th:first
 <input id="budget" type="range" min="0" max="8" value="3">
 <p id="load" aria-live="polite"></p>
 <div class="scroll"><table><thead><tr><th>Case</th><th>Third used</th><th>Route</th><th>Reason</th><th>Policy match</th></tr></thead><tbody id="routes"></tbody></table></div>
+<div id="observed">
+<small>ROUTING TRACE</small>
+<h2>Why did cases need review?</h2>
+<div aria-live="polite"><p id="reasons"></p><p id="timing"></p></div>
+<button id="downloadTrace" disabled>Download OTLP JSON</button>
+<p>Local routing time excludes model calls. Very short operations can round to zero. Case numbers follow the table above. No trace is sent to a server.</p>
+</div>
 <p>Disagreements consume the budget in table order. Scores exclude deferred cases. All responses were recorded in advance. Moving the slider simulates demand and makes no model calls.</p>
 </section>
 <footer>Illustrative points, not dollars. Timing includes model startup. A low penalty does not authorize deployment. The release remains under human review.</footer>
@@ -58,6 +69,7 @@ th,td{padding:11px 9px;text-align:right;border-bottom:1px solid #d9e6e0}th:first
 <script>
 __RANK__
 __ROUTE__
+__TRACE__
 const entries = __ENTRIES__;
 const byId = id => document.getElementById(id);
 function row(body, cells, warn) {
@@ -67,14 +79,43 @@ function row(body, cells, warn) {
 }
 for (const item of entries) byId('pick').add(new Option(item.name,item.name));
 const selectors=['first','second','third'].map(byId);
+let currentTrace=null;
+byId('downloadTrace').onclick=()=>{
+  if(!currentTrace) return;
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(currentTrace,null,2)],{type:'application/json'}));
+  link.download='routing-trace.json';
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
 function replay(){
+  currentTrace=null;
+  byId('downloadTrace').disabled=true;
+  byId('timing').textContent='';
+  byId('reasons').replaceChildren();
   const budget=byId('budget').valueAsNumber;
   byId('available').textContent=budget;
   byId('routes').replaceChildren();
   const panel=selectors.map(s=>entries[s.selectedIndex]);
   const inputs=panel.map(p=>({name:p.name,rows:p.rows.map(({name,action,evidence})=>({name,action,evidence}))}));
   let outcome;
-  try { outcome=route(inputs,budget); }
+  try {
+    const trace=traceReplay(inputs,budget,route);
+    outcome=trace.outcome;
+    currentTrace=trace.payload;
+    byId('downloadTrace').disabled=false;
+    const counts=new Map();
+    for(const r of outcome.results){
+      if(!r.action) counts.set(r.reason,(counts.get(r.reason)||0)+1);
+    }
+    for(const [reason,count] of counts){
+      const tag=document.createElement('span');
+      tag.textContent=count+' × '+reason;
+      byId('reasons').append(tag);
+    }
+    if(!counts.size) byId('reasons').textContent='No cases deferred';
+    byId('timing').textContent='Replay time · '+trace.elapsedMs.toFixed(3)+' ms';
+  }
   catch(error){ byId('load').textContent=error.message; return; }
   let deferred=0, matches=0;
   outcome.results.forEach((r,i)=>{

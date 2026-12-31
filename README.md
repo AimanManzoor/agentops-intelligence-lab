@@ -2,7 +2,7 @@
 
 **A reproducible, evaluation-first prototype for predicting data-pipeline failures and building toward evidence-grounded AI incident investigation.**
 
-**Current status:** Synthetic data pipeline, baseline predictive ML, validated evaluation workflow, inference tool, read-only SQL evidence retrieval, similar incident retrieval, and deterministic LangGraph risk routing implemented. The workflow reports incomplete investigations when evidence tools fail. Optional local JSON traces record node execution, timing, evidence status, and failures. Thirty-seven regression tests cover inference contracts, evidence retrieval, risk routing, tool failures, and tracing. **Planned:** semantic incident retrieval/RAG, LLM-assisted investigation, broader agent evaluations, OpenTelemetry, API deployment, containerization, and deployment automation.
+**Current status:** Synthetic data pipeline, baseline predictive ML, validated evaluation workflow, inference tool, read-only SQL evidence retrieval, similar incident retrieval, and deterministic LangGraph risk routing implemented. The workflow reports incomplete investigations when evidence tools fail. Optional local JSON traces record node execution, timing, evidence status, and failures. Thirty-seven regression tests cover inference contracts, evidence retrieval, risk routing, tool failures, and tracing. **Planned:** semantic incident retrieval/RAG, LLM-assisted investigation, broader agent evaluations, live telemetry collection, API deployment, containerization, and deployment automation.
 
 > **Scope and safety:** This is a portfolio/research prototype using synthetic data. Its risk probabilities and recommendations are **not validated for production decisions**. It does not currently take autonomous remediation actions.
 
@@ -11,6 +11,21 @@
 [Open the automated replay](https://github.com/AimanManzoor/agentops-intelligence-lab/actions/workflows/decision-bench.yml) and select a run to see which queues lost coverage. A green run means all 64 checks passed and 33 queue comparisons matched the pinned benchmark. **The release still needs human review** because seven comparisons caught fewer failures than CPU ranking.
 
 **At five shared daily review slots, combined ranking found 58 more failures overall and four fewer in payment ETL.** The aggregate result alone would hide that loss. The local [Decision Bench guide](evals/decision_bench/README.md) shows how to reproduce the result, compare staffing policies and export a human review note.
+
+### Routing traces · Would more budget resolve the backlog?
+
+[Generate the scorecard](evals/decision_bench/README.md#compare-advisors)
+and compare the default panel at two budgets. Each replay shows the reasons
+for human review and offers a local [OpenTelemetry trace export](evals/decision_bench/README.md#routing-traces).
+
+| Third opinions available | Budget exhausted | Trial needs review | Total deferred |
+|---:|---:|---:|---:|
+| 3 | 3 | 1 | 4 |
+| 8 | 0 | 3 | 3 |
+
+More capacity resolves only one of the four deferrals. Two cases move from
+budget exhaustion to mandatory trial review. This synthetic example shows
+why a team should inspect escalation reasons before buying more capacity.
 
 ### Adaptive routing · When is another opinion worth it?
 

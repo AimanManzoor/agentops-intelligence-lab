@@ -111,6 +111,43 @@ printf '%s' "$REPLY"
         subprocess.run(["node", "-e", script], cwd=HERE, text=True,
                        input=json.dumps(self.report), check=True)
 
+    def test_routing_trace(self):
+        script = """
+        const assert = require('node:assert/strict');
+        const {route} = require('./routing.cjs');
+        const {traceReplay} = require('./trace.cjs');
+        const report = JSON.parse(require('fs').readFileSync(0,'utf8'));
+        const panel = require('./tournament.cjs').tournament(report,[]).reverse();
+        panel[0].name='private-model';
+        for(const advisor of panel) advisor.rows[0].name='private-case';
+        const attrs = span => Object.fromEntries(span.attributes.map(a =>
+          [a.key, Object.values(a.value)[0]]));
+        for(const budget of [0,3,8]){
+          const {payload,outcome} = traceReplay(panel,budget,route);
+          assert.deepEqual(outcome,route(panel,budget));
+          assert.doesNotMatch(JSON.stringify(payload),/private-|expected|prompt|reply/);
+          const spans = payload.resourceSpans[0].scopeSpans[0].spans;
+          const [root,...children] = spans;
+          assert.equal(children.length,8);
+          assert.equal(new Set(spans.map(s=>s.spanId)).size,9);
+          assert.match(root.traceId,/^[a-f0-9]{32}$/);
+          assert.equal(attrs(root)['agentops.used'],String(outcome.used));
+          assert.equal(attrs(root)['agentops.deferred'],
+            String(outcome.results.filter(r=>!r.action).length));
+          children.forEach((s,i)=>{
+            assert.equal(s.parentSpanId,root.spanId);
+            assert.equal(s.traceId,root.traceId);
+            assert.match(s.spanId,/^[a-f0-9]{16}$/);
+            assert(BigInt(root.startTimeUnixNano)<=BigInt(s.startTimeUnixNano));
+            assert(BigInt(s.startTimeUnixNano)<=BigInt(s.endTimeUnixNano));
+            assert(BigInt(s.endTimeUnixNano)<=BigInt(root.endTimeUnixNano));
+            assert.equal(attrs(s)['agentops.reason'],outcome.results[i].reason);
+          });
+        }
+        """
+        subprocess.run(["node", "-e", script], cwd=HERE, text=True,
+                       input=json.dumps(self.report), check=True)
+
     def test_tournament_browser(self):
         import shutil
         if not shutil.which("google-chrome"):
@@ -135,6 +172,13 @@ printf '%s' "$REPLY"
             byId('pick').dispatchEvent(new Event('change'));
             expect(document.querySelectorAll('#cases .warn').length===4);
             expect(byId('load').textContent.includes('4 need human review'));
+            expect(byId('reasons').textContent.includes('3 × No third opinion left'));
+            let captured;
+            window.Blob=class {constructor(parts){captured=JSON.parse(parts[0])}};
+            URL.createObjectURL=()=> 'blob:test';
+            HTMLAnchorElement.prototype.click=()=>{};
+            byId('downloadTrace').click();
+            expect(captured.resourceSpans[0].scopeSpans[0].spans.length===9);
             byId('budget').value=8;
             byId('budget').dispatchEvent(new Event('input'));
             expect(byId('load').textContent.includes('3 need human review'));
@@ -142,6 +186,7 @@ printf '%s' "$REPLY"
             byId('second').selectedIndex=2;
             byId('second').dispatchEvent(new Event('change'));
             expect(byId('routes').rows.length===0);
+            expect(byId('downloadTrace').disabled && currentTrace===null);
             expect(byId('load').textContent.includes('three different'));
             document.body.dataset.passed='yes';
             </script>

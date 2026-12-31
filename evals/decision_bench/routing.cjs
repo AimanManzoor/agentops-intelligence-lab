@@ -1,5 +1,5 @@
 // Replay recorded responses. Keep the answer key out of the routing inputs.
-function route(panel, budget) {
+function route(panel, budget, measure = decide => decide()) {
   if (panel.length !== 3 || new Set(panel.map(p => p.name)).size !== 3)
     throw Error('Choose three different advisors.');
   const [first, second, third] = panel.map(p => p.rows);
@@ -12,7 +12,7 @@ function route(panel, budget) {
   const allowed = new Set(['LIMIT_EXCEEDED','HIGHER_COST','COST_TIE','UNCERTAIN','OFFLINE_TRIAL']);
   const valid = r => r.evidence === true && allowed.has(r.action);
   let used = 0;
-  const results = first.map((a,i) => {
+  const results = first.map((a,i) => measure(() => {
     const b = second[i];
     const record = {name:a.name, third:false, action:null};
     const review = reason => ({...record, reason});
@@ -29,7 +29,7 @@ function route(panel, budget) {
     }
     if (vote === 'OFFLINE_TRIAL') return review('Trial needs review');
     return {...record, action:vote, reason:record.third ? 'Majority' : 'Agreement'};
-  });
+  }));
   return {results, used};
 }
 

@@ -273,3 +273,23 @@ the number deferred. A high match rate can hide low coverage. Advisors can
 also share the same error. This is a simulation over previously collected
 answers, so it saves no inference calls. The penalty slider scores individual
 advisors separately and cannot change a routing decision.
+
+### Routing traces
+
+Regenerate the scorecard after updating. Under **Which cases need a person?**
+move the budget slider and inspect the reason counts. Click **Download OTLP
+JSON** to save the current replay as `routing-trace.json`. An invalid panel
+clears the prior trace and disables export.
+
+The [OTLP JSON](https://opentelemetry.io/docs/specs/otlp/) payload contains
+one parent span for the routing pass and one child per case in table order.
+The parent records the budget, opinions used and deferred count. Each child
+includes disagreement between the first two actions, evidence validity for
+consulted responses, third opinion use, outcome and reason. Case indices
+start at one. Model names, prompts, replies and answer keys are excluded.
+
+Time covers the local routing algorithm and timing hooks. It excludes
+inference, human response time, rendering and serialization. Browser clock
+resolution can yield zero-length spans. The page does not send data to a
+collector. Exporting only saves the most recent replay, so download each
+configuration separately if comparing budgets.
