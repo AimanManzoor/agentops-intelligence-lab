@@ -293,3 +293,26 @@ inference, human response time, rendering and serialization. Browser clock
 resolution can yield zero-length spans. The page does not send data to a
 collector. Exporting only saves the most recent replay, so download each
 configuration separately if comparing budgets.
+
+### Compare routing snapshots
+
+The first valid replay becomes the baseline. In **What changed since the
+baseline?**, select **Use current replay as baseline** to replace it for this
+session. Select **Save current snapshot** to keep the current configuration
+and outcomes across sessions. Load that JSON with **Load baseline** after
+regenerating the scorecard. OTLP trace files serve a different purpose and
+cannot be used as snapshots.
+
+The comparison runs after routing. A newly incorrect retained action triggers
+a warning even if another error was corrected. An increase in human reviews
+also triggers a warning. The table includes changes in the reason for a
+deferral even when the case stays in review. Existing mismatches remain
+visible in the full routing table.
+
+A settings change is flagged separately. Keep advisor order and budget fixed
+when testing for regressions. Case order matters because earlier disagreements
+consume the budget. Only use trusted snapshots from the same benchmark.
+Validation checks format, case order and expected actions, but cannot verify
+the file's origin or model version. Files include advisor names and case
+outcomes. Keep them private. There is no background monitoring or external
+notification service.

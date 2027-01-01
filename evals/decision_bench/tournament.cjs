@@ -1,5 +1,6 @@
 // Local comparison only. Never send candidate text or review notes to the page.
 const {readFileSync, writeFileSync} = require('node:fs');
+const {compareRuns} = require('./reliability.cjs');
 const {traceReplay} = require('./trace.cjs');
 const {route} = require('./routing.cjs');
 const path = require('node:path');
@@ -48,6 +49,7 @@ if (require.main === module) {
   const source = file || path.join(__dirname, 'results', 'benchmark.json');
   const entries = tournament(JSON.parse(readFileSync(source, 'utf8')), models);
   const html = readFileSync(path.join(__dirname, 'tournament.html'), 'utf8')
+    .replace('__COMPARE__', () => compareRuns.toString())
     .replace('__TRACE__', () => traceReplay.toString())
     .replace('__ROUTE__', () => route.toString())
     .replace('__RANK__', () => rank.toString())

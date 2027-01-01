@@ -12,6 +12,18 @@
 
 **At five shared daily review slots, combined ranking found 58 more failures overall and four fewer in payment ETL.** The aggregate result alone would hide that loss. The local [Decision Bench guide](evals/decision_bench/README.md) shows how to reproduce the result, compare staffing policies and export a human review note.
 
+### Reliability comparison · Which cases changed?
+
+[Generate the offline scorecard](evals/decision_bench/README.md#compare-advisors)
+and change the third-opinion budget from 3 to 8. **Three cases change, but
+only one leaves the human queue.** Two still require review because a trial
+won the vote. The case table explains each change.
+
+Save a [routing snapshot](evals/decision_bench/README.md#compare-routing-snapshots)
+before changing an advisor. Load it after the next replay to flag new policy
+mismatches even if the total workload stays flat. Alerts appear locally and
+cannot change the release decision.
+
 ### Routing traces · Would more budget resolve the backlog?
 
 [Generate the scorecard](evals/decision_bench/README.md#compare-advisors)

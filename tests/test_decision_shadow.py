@@ -148,6 +148,38 @@ printf '%s' "$REPLY"
         subprocess.run(["node", "-e", script], cwd=HERE, text=True,
                        input=json.dumps(self.report), check=True)
 
+    def test_reliability_comparison(self):
+        script = """
+        const assert=require('node:assert/strict');
+        const {compareRuns}=require('./reliability.cjs');
+        const {tournament}=require('./tournament.cjs');
+        const {route}=require('./routing.cjs');
+        const entries=tournament(JSON.parse(require('fs').readFileSync(0,'utf8')),[]).reverse();
+        function snapshot(budget){
+          return {schema:'v1',budget,panel:entries.map(e=>e.name),
+            rows:route(entries,budget).results.map((r,i)=>({...r,expected:entries[0].rows[i].expected}))};
+        }
+        const base=snapshot(3), later=snapshot(8);
+        assert.equal(compareRuns(base,base).changes.length,0);
+        const result=compareRuns(base,later);
+        assert.deepEqual([result.before,result.after,result.changes.length],[4,3,3]);
+        assert.equal(result.configurationChanged,true);
+        const regression=snapshot(3);
+        regression.rows[0].action='COST_TIE';
+        const diff=compareRuns(base,regression);
+        assert.equal(diff.before,diff.after);
+        assert.equal(diff.regressions,1);
+        assert.equal(diff.changes[0].label,'New policy mismatch');
+        assert.equal(compareRuns(regression,base).regressions,0);
+        for(const bad of [null,{}, {...base,schema:'old'}, {...base,budget:-1},
+          {...base,rows:base.rows.slice(1)}, {...base,rows:[...base.rows].reverse()}])
+          assert.throws(()=>compareRuns(bad,later));
+        base.rows[0].expected='CHANGED';
+        assert.throws(()=>compareRuns(base,later));
+        """
+        subprocess.run(["node", "-e", script], cwd=HERE, text=True,
+                       input=json.dumps(self.report), check=True)
+
     def test_tournament_browser(self):
         import shutil
         if not shutil.which("google-chrome"):
@@ -183,12 +215,33 @@ printf '%s' "$REPLY"
             byId('budget').dispatchEvent(new Event('input'));
             expect(byId('load').textContent.includes('3 need human review'));
             expect(byId('routes').rows.length===8);
+            expect(byId('changes').rows.length===3);
+            expect(byId('comparison').textContent.includes('4 → 3'));
+            byId('pin').click();
+            expect(byId('changes').rows.length===0);
+            byId('snapshot').click();
+            expect(captured.rows.length===8 && captured.budget===8);
+            byId('budget').value=3;
+            byId('budget').dispatchEvent(new Event('input'));
+            expect(byId('comparison').className==='warn');
+            expect(byId('comparison').textContent.includes('3 → 4'));
+            (async()=>{
+            const loadFile = data => byId('prior').onchange({target:{files:[
+              {size:100,text:async()=>JSON.stringify(data)}
+            ]}});
+            await loadFile({});
+            expect(byId('changes').rows.length===0);
+            expect(byId('comparison').textContent.includes('Invalid'));
+            await loadFile(captured);
+            expect(byId('changes').rows.length===3);
             byId('second').selectedIndex=2;
             byId('second').dispatchEvent(new Event('change'));
             expect(byId('routes').rows.length===0);
+            expect(byId('snapshot').disabled && byId('changes').rows.length===0);
             expect(byId('downloadTrace').disabled && currentTrace===null);
             expect(byId('load').textContent.includes('three different'));
             document.body.dataset.passed='yes';
+            })();
             </script>
             """
             page.write_text(page.read_text().replace("</html>", checks + "</html>"))

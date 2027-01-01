@@ -20,6 +20,10 @@ button{cursor:pointer}button:disabled{opacity:.45;cursor:default}
 #observed{padding:16px;background:#f3f7f5;border-radius:10px;margin-top:16px}
 #reasons{display:flex;gap:10px;flex-wrap:wrap}
 #reasons span{background:#ffedce;padding:5px 10px;border-radius:6px}
+#comparison{padding:12px;border-left:4px solid #146558;background:#eef6f2}
+#comparison.warn{background:#fff2da;border-color:#bc6014}
+#history button{margin:4px 0}#history input{width:auto;max-width:100%}
+#baselineInfo{overflow-wrap:anywhere}
 </style>
 <main>
 <header>
@@ -64,12 +68,25 @@ button{cursor:pointer}button:disabled{opacity:.45;cursor:default}
 </div>
 <p>Disagreements consume the budget in table order. Scores exclude deferred cases. All responses were recorded in advance. Moving the slider simulates demand and makes no model calls.</p>
 </section>
+<section id="history">
+<small>RELIABILITY · CASE COMPARISON</small>
+<h2>What changed since the baseline?</h2>
+<p>Start with the first valid replay or load a saved snapshot. Adjust the panel or budget above to compare outcomes.</p>
+<button id="pin">Use current replay as baseline</button>
+<button id="snapshot">Save current snapshot</button>
+<p><label>Load baseline <input type="file" id="prior" accept=".json"></label></p>
+<p id="baselineInfo"></p>
+<p id="comparison" role="status"></p>
+<div class="scroll"><table><thead><tr><th>Case</th><th>Baseline</th><th>Current</th><th>Change</th><th>Current reason</th></tr></thead><tbody id="changes"></tbody></table></div>
+<p>Alerts flag new policy mismatches or more human reviews. Configuration changes can also explain differences. Files stay local and include advisor names.</p>
+</section>
 <footer>Illustrative points, not dollars. Timing includes model startup. A low penalty does not authorize deployment. The release remains under human review.</footer>
 </main>
 <script>
 __RANK__
 __ROUTE__
 __TRACE__
+__COMPARE__
 const entries = __ENTRIES__;
 const byId = id => document.getElementById(id);
 function row(body, cells, warn) {
@@ -88,7 +105,60 @@ byId('downloadTrace').onclick=()=>{
   link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 };
+let baseline=null, current=null, pending=false;
+function compare(){
+  byId('changes').replaceChildren();
+  const status=byId('comparison');
+  status.className='';
+  byId('pin').disabled=!current || pending;
+  byId('snapshot').disabled=!current;
+  byId('baselineInfo').textContent='';
+  if(pending){ status.textContent='Reading baseline…'; return; }
+  if(!current){ status.textContent='Choose a valid panel to compare.'; return; }
+  if(!baseline){ status.textContent='Choose a compatible baseline or pin this replay.'; return; }
+  const result=compareRuns(baseline,current);
+  byId('baselineInfo').textContent='Baseline · '+baseline.panel.join(' / ')+' · Budget '+baseline.budget;
+  const alert=result.regressions>0 || result.after>result.before;
+  status.className=alert?'warn':'';
+  status.textContent=(alert?'Review changes · ':'')+result.regressions+' new policy mismatches · Human reviews '+
+    result.before+' → '+result.after+' · '+result.changes.length+' cases changed'+
+    (result.configurationChanged?' · Different settings':'');
+  for(const c of result.changes) row('changes',[c.name,c.before,c.after,c.label,c.reason],c.wrong);
+}
+byId('pin').onclick=()=>{baseline=current;compare()};
+byId('snapshot').onclick=()=>{
+  if(!current) return;
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(current,null,2)],{type:'application/json'}));
+  link.download='routing-snapshot.json';
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+byId('prior').onchange=async event=>{
+  const input=event.target, file=input.files[0];
+  if(!file) return;
+  input.disabled=true;
+  pending=true;
+  baseline=null;
+  compare();
+  try{
+    if(file.size>65536) throw Error();
+    const candidate=JSON.parse(await file.text());
+    compareRuns(candidate,current);
+    baseline=candidate;
+  } catch { baseline=null; }
+  finally {
+    pending=false;
+    input.disabled=false;
+    input.value='';
+    compare();
+    if(!baseline) byId('comparison').textContent='Invalid or incompatible snapshot. Load a matching file or pin this replay.';
+  }
+};
+let initialized=false;
 function replay(){
+  current=null;
+  compare();
   currentTrace=null;
   byId('downloadTrace').disabled=true;
   byId('timing').textContent='';
@@ -125,6 +195,10 @@ function replay(){
     row('routes',[r.name,r.third?'Yes':'No',r.action || 'Human review',r.reason,
       !r.action?'—':match?'Yes':'No'],!match);
   });
+  current={schema:'decision-bench/2.1/routing-v1', budget, panel:panel.map(p=>p.name),
+    rows:outcome.results.map(({name,action,reason},i)=>({name,action,reason,expected:panel[0].rows[i].expected}))};
+  if(!initialized){ baseline=current; initialized=true; }
+  compare();
   const retained=outcome.results.length-deferred;
   byId('load').textContent=deferred+' need human review · '+outcome.used+' third opinions used · '+
     (retained?matches+' of '+retained+' retained decisions match policy':'No decisions retained');
