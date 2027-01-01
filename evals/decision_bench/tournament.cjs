@@ -2,6 +2,7 @@
 const {readFileSync, writeFileSync} = require('node:fs');
 const {compareRuns} = require('./reliability.cjs');
 const {traceReplay} = require('./trace.cjs');
+const {investigate} = require('./investigate.cjs');
 const {route} = require('./routing.cjs');
 const path = require('node:path');
 const {evaluate, requireInstalled} = require('./shadow.cjs');
@@ -50,6 +51,7 @@ if (require.main === module) {
   const entries = tournament(JSON.parse(readFileSync(source, 'utf8')), models);
   const html = readFileSync(path.join(__dirname, 'tournament.html'), 'utf8')
     .replace('__COMPARE__', () => compareRuns.toString())
+    .replace('__INVESTIGATE__', () => investigate.toString())
     .replace('__TRACE__', () => traceReplay.toString())
     .replace('__ROUTE__', () => route.toString())
     .replace('__RANK__', () => rank.toString())

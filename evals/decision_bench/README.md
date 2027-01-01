@@ -316,3 +316,22 @@ Validation checks format, case order and expected actions, but cannot verify
 the file's origin or model version. Files include advisor names and case
 outcomes. Keep them private. There is no background monitoring or external
 notification service.
+
+### Investigate a routing incident
+
+Regenerate the comparison after updating. The investigation panel covers the
+current run, including unresolved reviews that predate any loaded baseline.
+It replays the selected recorded votes from the current budget through eight,
+holding the panel and case order fixed. Each card shows the first total
+budget where that case no longer waits for a third opinion. Budgets are
+shared across cases, so never sum the card values.
+
+The router cannot see the expected actions. After replay, the investigator
+checks whether the suggestion matches policy. A disagreement with policy
+requires escalation even if the case would leave the queue. A trial vote
+still goes to a human. Missing evidence and split votes have separate
+follow-up instructions. Changing the panel or budget recomputes the cards.
+
+This deterministic exercise isolates the effect of budget on recorded
+responses. It cannot establish the root cause of a live incident. It makes
+no new model calls, changes no limits and sends no alerts outside the page.

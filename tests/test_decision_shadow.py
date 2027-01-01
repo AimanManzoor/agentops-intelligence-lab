@@ -180,6 +180,35 @@ printf '%s' "$REPLY"
         subprocess.run(["node", "-e", script], cwd=HERE, text=True,
                        input=json.dumps(self.report), check=True)
 
+    def test_investigation_replays_without_answer_key(self):
+        script = """
+        const assert=require('node:assert/strict');
+        const {investigate}=require('./investigate.cjs');
+        const {route}=require('./routing.cjs');
+        const {tournament}=require('./tournament.cjs');
+        const panel=tournament(JSON.parse(require('fs').readFileSync(0,'utf8')),[]).reverse();
+        const inputs=panel.map(p=>({name:p.name,rows:p.rows.map(
+          ({name,action,evidence})=>({name,action,evidence}))}));
+        const current={budget:3,rows:route(inputs,3).results.map(
+          (r,i)=>({...r,expected:panel[0].rows[i].expected}))};
+        const before=JSON.stringify(current);
+        const findings=investigate(inputs,current,route);
+        assert.equal(JSON.stringify(current),before);
+        assert.deepEqual(findings.map(f=>f.budget),[3,4,5,6]);
+        assert.deepEqual(findings.map(f=>f.resolved),[false,false,false,true]);
+        assert.equal(findings[1].replay,'Trial needs review');
+        assert.equal(findings[3].replay,'LIMIT_EXCEEDED');
+        current.rows[7].expected='HIGHER_COST';
+        const changed=investigate(inputs,current,route);
+        assert.equal(changed[3].budget,6);
+        assert.equal(changed[3].resolved,false);
+        assert.equal(changed[3].mismatch,true);
+        current.rows[0].reason='stale';
+        assert.throws(()=>investigate(inputs,current,route));
+        """
+        subprocess.run(["node", "-e", script], cwd=HERE, text=True,
+                       input=json.dumps(self.report), check=True)
+
     def test_tournament_browser(self):
         import shutil
         if not shutil.which("google-chrome"):
@@ -204,6 +233,8 @@ printf '%s' "$REPLY"
             byId('pick').dispatchEvent(new Event('change'));
             expect(document.querySelectorAll('#cases .warn').length===4);
             expect(byId('load').textContent.includes('4 need human review'));
+            expect(byId('diagnosis').textContent.startsWith('1 of 4'));
+            expect(byId('findings').textContent.includes('Budget 6 · LIMIT_EXCEEDED'));
             expect(byId('reasons').textContent.includes('3 × No third opinion left'));
             let captured;
             window.Blob=class {constructor(parts){captured=JSON.parse(parts[0])}};
@@ -215,6 +246,7 @@ printf '%s' "$REPLY"
             byId('budget').dispatchEvent(new Event('input'));
             expect(byId('load').textContent.includes('3 need human review'));
             expect(byId('routes').rows.length===8);
+            expect(byId('diagnosis').textContent.startsWith('0 of 3'));
             expect(byId('changes').rows.length===3);
             expect(byId('comparison').textContent.includes('4 → 3'));
             byId('pin').click();
@@ -237,6 +269,7 @@ printf '%s' "$REPLY"
             byId('second').selectedIndex=2;
             byId('second').dispatchEvent(new Event('change'));
             expect(byId('routes').rows.length===0);
+            expect(byId('findings').childElementCount===0);
             expect(byId('snapshot').disabled && byId('changes').rows.length===0);
             expect(byId('downloadTrace').disabled && currentTrace===null);
             expect(byId('load').textContent.includes('three different'));

@@ -24,6 +24,10 @@ button{cursor:pointer}button:disabled{opacity:.45;cursor:default}
 #comparison.warn{background:#fff2da;border-color:#bc6014}
 #history button{margin:4px 0}#history input{width:auto;max-width:100%}
 #baselineInfo{overflow-wrap:anywhere}
+#findings article{border-left:4px solid #146558;padding:10px 16px;margin:10px 0;background:#edf6f3}
+#findings article.warn{border-color:#ab5b0e;background:#fff2da}
+#findings h3{font-size:17px;margin:0}
+#findings p{margin:5px 0}
 </style>
 <main>
 <header>
@@ -80,9 +84,17 @@ button{cursor:pointer}button:disabled{opacity:.45;cursor:default}
 <div class="scroll"><table><thead><tr><th>Case</th><th>Baseline</th><th>Current</th><th>Change</th><th>Current reason</th></tr></thead><tbody id="changes"></tbody></table></div>
 <p>Alerts flag new policy mismatches or more human reviews. Configuration changes can also explain differences. Files stay local and include advisor names.</p>
 </section>
+<section>
+<small>INCIDENT INVESTIGATION · CURRENT REPLAY</small>
+<h2>Would another opinion resolve the review?</h2>
+<p id="diagnosis" role="status"></p>
+<p>Each case shows the first total budget where it no longer waits for an opinion. The same advisors and case order are used throughout. A matching suggestion still needs human oversight.</p>
+<div id="findings"></div>
+</section>
 <footer>Illustrative points, not dollars. Timing includes model startup. A low penalty does not authorize deployment. The release remains under human review.</footer>
 </main>
 <script>
+__INVESTIGATE__
 __RANK__
 __ROUTE__
 __TRACE__
@@ -156,7 +168,28 @@ byId('prior').onchange=async event=>{
   }
 };
 let initialized=false;
+function explain(inputs){
+  const findings=investigate(inputs,current,route);
+  const resolved=findings.filter(f=>f.resolved).length;
+  const errors=findings.filter(f=>f.mismatch).length;
+  byId('diagnosis').textContent=resolved+' of '+current.rows.filter(r=>!r.action).length+
+    ' deferred cases reach a matching suggestion with more capacity. Policy mismatches in current or tested routes: '+errors+'.';
+  for(const f of findings){
+    const card=document.createElement('article');
+    if(!f.resolved) card.className='warn';
+    const title=document.createElement('h3');
+    title.textContent=f.name;
+    const detail=document.createElement('p');
+    detail.textContent='Current · '+f.observed+'   |   Budget '+(f.budget??'unavailable')+' · '+f.replay+'   |   Expected · '+f.expected;
+    const next=document.createElement('p');
+    next.textContent=f.next;
+    card.append(title,detail,next);
+    byId('findings').append(card);
+  }
+}
 function replay(){
+  byId('findings').replaceChildren();
+  byId('diagnosis').textContent='Choose three different advisors to investigate.';
   current=null;
   compare();
   currentTrace=null;
@@ -197,6 +230,7 @@ function replay(){
   });
   current={schema:'decision-bench/2.1/routing-v1', budget, panel:panel.map(p=>p.name),
     rows:outcome.results.map(({name,action,reason},i)=>({name,action,reason,expected:panel[0].rows[i].expected}))};
+  explain(inputs);
   if(!initialized){ baseline=current; initialized=true; }
   compare();
   const retained=outcome.results.length-deferred;

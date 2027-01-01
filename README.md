@@ -12,6 +12,19 @@
 
 **At five shared daily review slots, combined ranking found 58 more failures overall and four fewer in payment ETL.** The aggregate result alone would hide that loss. The local [Decision Bench guide](evals/decision_bench/README.md) shows how to reproduce the result, compare staffing policies and export a human review note.
 
+### Incident investigation · Is capacity the problem?
+
+[Generate the offline scorecard](evals/decision_bench/README.md#compare-advisors)
+and scroll to **Would another opinion resolve the review?** With the default
+panel and three third opinions, four cases need a person. Raising the
+budget to four or five leaves the queue at four. At six, **Risk takes
+precedence** reaches the expected limit warning. The other three cases
+still require trial review even with eight opinions available.
+
+The [investigator](evals/decision_bench/README.md#investigate-a-routing-incident)
+shows the observed route, tested budget, expected action and suggested
+follow-up for each exception. No configuration changes are applied.
+
 ### Reliability comparison · Which cases changed?
 
 [Generate the offline scorecard](evals/decision_bench/README.md#compare-advisors)
