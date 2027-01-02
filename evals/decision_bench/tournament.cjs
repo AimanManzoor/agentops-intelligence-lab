@@ -4,6 +4,7 @@ const {compareRuns} = require('./reliability.cjs');
 const {traceReplay} = require('./trace.cjs');
 const {investigate} = require('./investigate.cjs');
 const {draftCase} = require('./regression.cjs');
+const {coverage} = require('./coverage.cjs');
 const {route} = require('./routing.cjs');
 const path = require('node:path');
 const {evaluate, requireInstalled} = require('./shadow.cjs');
@@ -49,8 +50,10 @@ function rank(entries, weight) {
 if (require.main === module) {
   const [file, ...models] = process.argv.slice(2);
   const source = file || path.join(__dirname, 'results', 'benchmark.json');
-  const entries = tournament(JSON.parse(readFileSync(source, 'utf8')), models);
+  const report = JSON.parse(readFileSync(source, 'utf8'));
+  const entries = tournament(report, models);
   const html = readFileSync(path.join(__dirname, 'tournament.html'), 'utf8')
+    .replace('__COVERAGE__', () => JSON.stringify(coverage(report)).replaceAll('<', '\\u003c'))
     .replace('__COMPARE__', () => compareRuns.toString())
     .replace('__INVESTIGATE__', () => investigate.toString())
     .replace('__DRAFT__', () => draftCase.toString())

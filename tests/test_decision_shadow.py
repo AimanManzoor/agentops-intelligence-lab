@@ -209,6 +209,30 @@ printf '%s' "$REPLY"
         subprocess.run(["node", "-e", script], cwd=HERE, text=True,
                        input=json.dumps(self.report), check=True)
 
+    def test_policy_mutations(self):
+        script = """
+        const assert=require('node:assert/strict');
+        const {coverage}=require('./coverage.cjs');
+        const report=JSON.parse(require('fs').readFileSync(0,'utf8'));
+        const before=JSON.stringify(report);
+        const results=coverage(report);
+        assert.equal(JSON.stringify(report),before);
+        assert.equal(results.length,7);
+        assert.equal(results.filter(r=>r.caught.length).length,4);
+        const gaps=results.filter(r=>!r.caught.length);
+        for(const {example} of gaps) assert.notEqual(example.reference,example.changed);
+        assert.deepEqual(gaps.map(r=>[r.example.reference,r.example.changed]),[
+          ['LIMIT_EXCEEDED','COST_TIE'],['COST_TIE','UNCERTAIN'],['UNCERTAIN','OFFLINE_TRIAL']
+        ]);
+        const stale=gaps[2].example;
+        assert.equal(stale.days,1);
+        assert.equal(stale.upper,22);
+        assert.equal(stale.sevenDay,20);
+        assert.throws(()=>coverage({...report,decision:'BLOCK'}));
+        """
+        subprocess.run(["node", "-e", script], cwd=HERE, text=True,
+                       input=json.dumps(self.report), check=True)
+
     def test_tournament_browser(self):
         import shutil
         if not shutil.which("google-chrome"):
@@ -223,6 +247,13 @@ printf '%s' "$REPLY"
             <script>
             function expect(ok){if(!ok) throw Error('Bad comparison')}
             expect(byId('lead').textContent.includes('buffer'));
+            expect(byId('coverageStatus').textContent.startsWith('4 of 7'));
+            expect(byId('examples').childElementCount===3);
+            byId('exclude').value='Cost tie';
+            byId('exclude').dispatchEvent(new Event('change'));
+            expect(byId('coverageStatus').textContent.startsWith('3 of 7'));
+            expect(byId('faults').rows.length===7);
+            expect(byId('examples').textContent.includes('UNCERTAIN → OFFLINE_TRIAL'));
             byId('weight').value=2;
             byId('weight').dispatchEvent(new Event('input'));
             expect(byId('lead').textContent.startsWith('Tie'));

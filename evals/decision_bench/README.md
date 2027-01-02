@@ -369,3 +369,30 @@ before committing. Review and commit only the intended labeled fixture.
 CI discovers it through the Python test suite. This is a local review
 convention, not identity verification. The eight benchmark labels and release
 decision stay unchanged.
+
+### Policy mutation coverage
+
+Regenerate the [offline comparison](#compare-advisors) and open **Which
+policy mistakes slip through?** Expand a missed fault to inspect the inputs.
+Use the exclusion menu to check whether another test covers the same mistake.
+The examples always describe the full eight-case suite.
+
+For the text summary used in GitHub Actions, run from the repository root.
+
+```bash
+node evals/decision_bench/coverage.cjs evals/decision_bench/results/benchmark.json
+```
+
+The experiment compares seven hand-written policy variants against the eight
+labels. The unmodified comparison logic must match the actual advisor on
+every tested input. Any change in a labeled answer detects that variant.
+The denominator is these seven hypothetical rule changes, not all possible
+faults, model accuracy or production incident frequency.
+
+For each undetected fault the tool searches 90 combinations of payment cost,
+risk tolerance and block size, holding staffing at five shared slots. It
+shows the first differing decision if one exists. This is a bounded search,
+and the reference advisor supplies the proposed answer. Verify it against
+the business policy before adding a label. No model calls or automatic
+promotion occur. Routing regression drafts test a different layer and do
+not count toward this score.

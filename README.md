@@ -12,6 +12,18 @@
 
 **At five shared daily review slots, combined ranking found 58 more failures overall and four fewer in payment ETL.** The aggregate result alone would hide that loss. The local [Decision Bench guide](evals/decision_bench/README.md) shows how to reproduce the result, compare staffing policies and export a human review note.
 
+### Can a passing benchmark miss a bad recommendation?
+
+**The eight labeled cases catch four of seven simulated policy faults.**
+One missed change silently reuses a seven-day uncertainty interval when
+the analyst chooses one-day blocks. In the synthetic replay, that changes
+the upper bound from 22 extra payment misses to 20. With a limit of 20,
+the faulty rule would suggest an offline trial instead of gathering evidence.
+
+[Try the coverage experiment](evals/decision_bench/README.md#policy-mutation-coverage).
+Exclude **Cost tie** and watch detection fall to three of seven. The examples
+are review candidates. They do not change the benchmark or authorize trials.
+
 ### Turn a routing incident into a regression test
 
 An isolated vote can hide a queue bug. In the default replay, earlier

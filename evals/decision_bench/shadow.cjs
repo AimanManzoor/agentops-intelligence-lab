@@ -105,4 +105,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = {score, evaluate, prompt, requireInstalled};
+module.exports = {score, evaluate, prompt, requireInstalled, cases};

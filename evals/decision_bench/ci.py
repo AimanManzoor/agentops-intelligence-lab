@@ -87,6 +87,11 @@ def main():
             check=True, stdout=subprocess.PIPE, text=True
         )
         summary += "\n\n" + shadow.stdout
+        coverage = subprocess.run(
+            ["node", str(HERE / "coverage.cjs"), str(Path(folder) / "benchmark.json")],
+            check=True, stdout=subprocess.PIPE, text=True
+        )
+        summary += "\n\n" + coverage.stdout
     print(summary)
     if path := os.getenv("GITHUB_STEP_SUMMARY"):
         with open(path, "a", encoding="utf-8") as output:
