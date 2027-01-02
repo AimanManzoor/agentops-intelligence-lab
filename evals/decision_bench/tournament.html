@@ -89,11 +89,13 @@ button{cursor:pointer}button:disabled{opacity:.45;cursor:default}
 <h2>Would another opinion resolve the review?</h2>
 <p id="diagnosis" role="status"></p>
 <p>Each case shows the first total budget where it no longer waits for an opinion. The same advisors and case order are used throughout. A matching suggestion still needs human oversight.</p>
+<p>Export a draft to replay the current budget and ordered votes. The higher budget shown on a card is hypothetical. A reviewer must choose the expected routing outcome separately.</p>
 <div id="findings"></div>
 </section>
 <footer>Illustrative points, not dollars. Timing includes model startup. A low penalty does not authorize deployment. The release remains under human review.</footer>
 </main>
 <script>
+__DRAFT__
 __INVESTIGATE__
 __RANK__
 __ROUTE__
@@ -183,7 +185,19 @@ function explain(inputs){
     detail.textContent='Current · '+f.observed+'   |   Budget '+(f.budget??'unavailable')+' · '+f.replay+'   |   Expected · '+f.expected;
     const next=document.createElement('p');
     next.textContent=f.next;
-    card.append(title,detail,next);
+    const index=current.rows.findIndex(r=>r.name===f.name);
+    const button=document.createElement('button');
+    button.textContent='Export regression draft';
+    button.setAttribute('aria-label','Export regression draft for '+f.name);
+    button.onclick=()=>{
+      const data=draftCase(inputs,current.budget,index);
+      const link=document.createElement('a');
+      link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+      link.download='routing-case-'+(index+1)+'.json';
+      link.click();
+      setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+    };
+    card.append(title,detail,next,button);
     byId('findings').append(card);
   }
 }

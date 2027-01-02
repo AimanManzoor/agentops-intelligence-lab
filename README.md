@@ -12,6 +12,17 @@
 
 **At five shared daily review slots, combined ranking found 58 more failures overall and four fewer in payment ETL.** The aggregate result alone would hide that loss. The local [Decision Bench guide](evals/decision_bench/README.md) shows how to reproduce the result, compare staffing policies and export a human review note.
 
+### Turn a routing incident into a regression test
+
+An isolated vote can hide a queue bug. In the default replay, earlier
+disagreements exhaust the three available opinions before the last case.
+The same votes yield a limit warning with six opinions.
+
+[Export a regression draft](evals/decision_bench/README.md#review-a-regression-draft)
+to preserve that ordering. A reviewer chooses what the router should do.
+The test suite checks reviewed cases on future changes. Drafts have no
+expected answer and never update the benchmark automatically.
+
 ### Incident investigation · Is capacity the problem?
 
 [Generate the offline scorecard](evals/decision_bench/README.md#compare-advisors)

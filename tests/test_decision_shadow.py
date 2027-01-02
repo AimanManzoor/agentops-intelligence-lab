@@ -240,6 +240,10 @@ printf '%s' "$REPLY"
             window.Blob=class {constructor(parts){captured=JSON.parse(parts[0])}};
             URL.createObjectURL=()=> 'blob:test';
             HTMLAnchorElement.prototype.click=()=>{};
+            document.querySelector('#findings article:last-child button').click();
+            expect(captured.index===7 && captured.budget===3 && captured.expected===null);
+            expect(captured.votes.length===3 && captured.votes[0].length===8);
+            expect(!JSON.stringify(captured).includes('Cost only'));
             byId('downloadTrace').click();
             expect(captured.resourceSpans[0].scopeSpans[0].spans.length===9);
             byId('budget').value=8;

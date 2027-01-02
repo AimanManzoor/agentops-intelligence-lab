@@ -335,3 +335,37 @@ follow-up instructions. Changing the panel or budget recomputes the cards.
 This deterministic exercise isolates the effect of budget on recorded
 responses. It cannot establish the root cause of a live incident. It makes
 no new model calls, changes no limits and sends no alerts outside the page.
+
+### Review a regression draft
+
+Regenerate the scorecard. With the default panel and budget of three, choose
+**Export regression draft** on **Risk takes precedence**. The default download
+is the eighth case. Adjust the path if the browser renamed the file.
+
+```bash
+node evals/decision_bench/regression.cjs ~/Downloads/routing-case-8.json
+```
+
+The draft contains the current budget, zero-based case index and all three
+ordered vote lists with evidence flags. No prompts, advisor names, free text
+or reference labels are included. The selected case uses the current budget,
+not the higher hypothetical budget in the investigation. Keep drafts local.
+
+Decide the expected routing outcome independently. REVIEW means escalate
+to a person, including any proposed trial. Other permitted outcomes are
+LIMIT_EXCEEDED, HIGHER_COST, COST_TIE and UNCERTAIN. In this example, check
+that the first three disagreements consumed the budget. Only if you agree
+that the router should defer, run the following from the project root.
+
+```bash
+node evals/decision_bench/regression.cjs ~/Downloads/routing-case-8.json --expect REVIEW exhausted-budget
+python3 -m unittest discover -s tests -p 'test_routing_cases.py'
+```
+
+This creates tests/routing_cases/exhausted-budget.json without overwriting
+an existing file. If actual behavior differs from your expectation, the
+command fails and preserves the failing case for diagnosis. Investigate
+before committing. Review and commit only the intended labeled fixture.
+CI discovers it through the Python test suite. This is a local review
+convention, not identity verification. The eight benchmark labels and release
+decision stay unchanged.
