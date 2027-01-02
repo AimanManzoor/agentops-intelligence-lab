@@ -2,6 +2,14 @@
 const {simulate, advise} = require('./scenario.cjs');
 const {cases} = require('./shadow.cjs');
 
+// Separate regression fixtures, never appended to the shadow benchmark.
+// Expected actions follow the documented decision order, not probe output.
+const regressions = [
+  ['Limit before tie', 1550, 3, 7, 'LIMIT_EXCEEDED'],
+  ['Tie before uncertainty', 1550, 4, 7, 'COST_TIE'],
+  ['One-day risk window', 100, 20, 1, 'UNCERTAIN'],
+];
+
 const faults = [
   ['Reject a payment loss exactly at the limit', f => ({...f, strictLoss:true})],
   ['Ignore uncertainty', f => ({...f, upper:-Infinity})],
@@ -38,6 +46,11 @@ function coverage(report) {
     if (sample.reference!==expected) throw Error('Reference label drift');
     return {...sample,name};
   });
+  const checks=regressions.map(([name,payment,limit,days,expected])=>{
+    const sample=probe(payment,limit,days);
+    if (sample.reference!==expected) throw Error('Regression failed: '+name);
+    return {...sample,name};
+  });
   const grid=[];
   for (const days of [7,1,14])
     for (const payment of [100,1549,1550,1551,2000])
@@ -47,7 +60,8 @@ function coverage(report) {
     const differs=f=>decide(mutate(f))!==f.reference;
     const caught=labeled.filter(differs).map(f=>f.name);
     const example=caught.length ? null : grid.find(differs);
-    return {name,caught,example:example ? {...example,changed:decide(mutate(example))} : null};
+    const additional=checks.filter(differs).map(f=>f.name);
+    return {name,caught,additional,example:example ? {...example,changed:decide(mutate(example))} : null};
   });
 }
 
@@ -57,6 +71,9 @@ if (require.main===module) {
   const missed=results.filter(r=>!r.caught.length);
   console.log('### Advisor policy coverage');
   console.log('Labeled cases detected '+(results.length-missed.length)+'/'+results.length+' simulated policy faults.');
-  for(const r of missed) console.log('- Needs review · '+r.name);
+  const remaining=missed.filter(r=>!r.additional.length);
+  console.log('With three targeted regression checks: '+(results.length-remaining.length)+'/'+results.length+'.');
+  for(const r of missed) console.log('- '+r.name+' · '+(r.additional.join(', ') || 'Undetected'));
+  if (remaining.length) process.exitCode=1;
 }
 module.exports={coverage};

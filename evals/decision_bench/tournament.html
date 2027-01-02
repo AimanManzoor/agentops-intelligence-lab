@@ -51,11 +51,12 @@ button{cursor:pointer}button:disabled{opacity:.45;cursor:default}
 <small>EVALUATION COVERAGE · POLICY MUTATIONS</small>
 <h2>Which policy mistakes slip through?</h2>
 <p>Each simulation changes one decision rule. A fault is detected when at least one labeled case changes its answer.</p>
-<label>Temporarily exclude a case <select id="exclude"><option value="">Keep all eight</option></select></label>
+<label>Test set <select id="suite"><option value="original">Original 8</option><option value="extended">Original 8 + 3 regression checks</option></select></label>
+<label>Temporarily exclude a case <select id="exclude"><option value="">Keep all cases</option></select></label>
 <p id="coverageStatus" role="status"></p>
 <div class="scroll"><table><thead><tr><th>Simulated fault</th><th>Detected by</th></tr></thead><tbody id="faults"></tbody></table></div>
 <h3>Scenarios for human review</h3>
-<p>These examples expose gaps in the full suite. Each uses five shared slots, $10 per review and $100 per other miss. The reference answer still needs human verification.</p>
+<p>These examples expose gaps in the original eight cases. Each uses five shared slots, $10 per review and $100 per other miss. The three additional checks use the documented policy. They remain separate from the original benchmark.</p>
 <div id="examples"></div>
 <p>Excluding a case changes only the table. No labels, rankings or release decisions are updated.</p>
 </section>
@@ -125,12 +126,21 @@ function row(body, cells, warn) {
 }
 const mutations=__COVERAGE__;
 const exclude=byId('exclude');
-for(const item of entries[0].rows) exclude.add(new Option(item.name,item.name));
+const suite=byId('suite');
+function selectSuite(){
+  exclude.length=1;
+  exclude.selectedIndex=0;
+  const names=new Set(entries[0].rows.map(item=>item.name));
+  if(suite.value==='extended') for(const f of mutations) for(const n of f.additional) names.add(n);
+  for(const name of names) exclude.add(new Option(name,name));
+  drawCoverage();
+}
 function drawCoverage(){
   byId('faults').replaceChildren();
   let detected=0;
   for(const fault of mutations){
-    const hits=fault.caught.filter(name=>name!==exclude.value);
+    const active=suite.value==='extended' ? fault.caught.concat(fault.additional) : fault.caught;
+    const hits=active.filter(name=>name!==exclude.value);
     if(hits.length) detected++;
     row('faults',[fault.name,hits.join(' · ')||'Undetected'],!hits.length);
   }
@@ -138,7 +148,8 @@ function drawCoverage(){
     (mutations.length-detected)+' undetected';
 }
 exclude.onchange=drawCoverage;
-drawCoverage();
+suite.onchange=selectSuite;
+selectSuite();
 for(const {name,example:f} of mutations){
   if(!f) continue;
   const item=document.createElement('details');

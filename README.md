@@ -14,14 +14,16 @@
 
 ### Can a passing benchmark miss a bad recommendation?
 
-**The eight labeled cases catch four of seven simulated policy faults.**
+**The original eight cases catch 4 of 7 simulated faults. Adding three targeted regression checks catches all 7.**
 One missed change silently reuses a seven-day uncertainty interval when
 the analyst chooses one-day blocks. In the synthetic replay, that changes
 the upper bound from 22 extra payment misses to 20. With a limit of 20,
 the faulty rule would suggest an offline trial instead of gathering evidence.
 
 [Try the coverage experiment](evals/decision_bench/README.md#policy-mutation-coverage).
-Exclude **Cost tie** and watch detection fall to three of seven. The examples
+Select **Original 8 + 3 regression checks**, then exclude **One-day risk
+window**. Detection drops to 6 of 7. These checks target known faults and do
+not estimate performance on unseen mistakes. The examples
 are review candidates. They do not change the benchmark or authorize trials.
 
 ### Turn a routing incident into a regression test

@@ -220,6 +220,10 @@ printf '%s' "$REPLY"
         assert.equal(results.length,7);
         assert.equal(results.filter(r=>r.caught.length).length,4);
         const gaps=results.filter(r=>!r.caught.length);
+        assert.deepEqual(gaps.map(r=>r.additional),[
+          ['Limit before tie'],['Tie before uncertainty'],['One-day risk window']
+        ]);
+        assert.equal(results.filter(r=>r.caught.length || r.additional.length).length,7);
         for(const {example} of gaps) assert.notEqual(example.reference,example.changed);
         assert.deepEqual(gaps.map(r=>[r.example.reference,r.example.changed]),[
           ['LIMIT_EXCEEDED','COST_TIE'],['COST_TIE','UNCERTAIN'],['UNCERTAIN','OFFLINE_TRIAL']
@@ -252,6 +256,18 @@ printf '%s' "$REPLY"
             byId('exclude').value='Cost tie';
             byId('exclude').dispatchEvent(new Event('change'));
             expect(byId('coverageStatus').textContent.startsWith('3 of 7'));
+            byId('suite').value='extended';
+            byId('suite').dispatchEvent(new Event('change'));
+            expect(byId('coverageStatus').textContent.startsWith('7 of 7'));
+            expect(byId('exclude').options.length===12);
+            byId('exclude').value='One-day risk window';
+            byId('exclude').dispatchEvent(new Event('change'));
+            expect(byId('coverageStatus').textContent.startsWith('6 of 7'));
+            expect(byId('faults').rows[6].textContent.includes('Undetected'));
+            byId('suite').value='original';
+            byId('suite').dispatchEvent(new Event('change'));
+            expect(byId('exclude').value==='');
+            expect(byId('coverageStatus').textContent.startsWith('4 of 7'));
             expect(byId('faults').rows.length===7);
             expect(byId('examples').textContent.includes('UNCERTAIN → OFFLINE_TRIAL'));
             byId('weight').value=2;

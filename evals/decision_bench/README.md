@@ -375,7 +375,24 @@ decision stay unchanged.
 Regenerate the [offline comparison](#compare-advisors) and open **Which
 policy mistakes slip through?** Expand a missed fault to inspect the inputs.
 Use the exclusion menu to check whether another test covers the same mistake.
-The examples always describe the full eight-case suite.
+The examples always describe the original eight-case suite.
+
+Choose **Original 8 + 3 regression checks** to compare the original 4/7
+detection score with 7/7 on the same faults. The extra checks use fixed
+expected decisions derived from the documented policy. Each uses five
+slots, a $10 review cost and $100 per non-payment miss.
+
+| Check | Payment miss | Limit | Block days | Reason for the expected action |
+|---|---:|---:|---:|---|
+| Limit before tie | $1,550 | 3 | 7 | Four extra misses exceed three, so LIMIT_EXCEEDED takes precedence over equal cost. |
+| Tie before uncertainty | $1,550 | 4 | 7 | Four misses meet the limit. Equal costs imply COST_TIE before the uncertainty check. |
+| One-day risk window | $100 | 20 | 1 | The upper bound is 22, so UNCERTAIN applies. Reusing the seven-day bound of 20 would allow a trial. |
+
+The extended replay fails CI if a targeted expectation changes or a simulated
+fault escapes detection. The exclusion menu is a local experiment only.
+Neither these fixtures nor the menu change the eight-case advisor ranking,
+routing inputs or release verdict. A perfect score here measures detection of
+known faults used to design these checks. It provides no held-out estimate.
 
 For the text summary used in GitHub Actions, run from the repository root.
 
