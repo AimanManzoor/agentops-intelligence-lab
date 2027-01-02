@@ -413,3 +413,29 @@ and the reference advisor supplies the proposed answer. Verify it against
 the business policy before adding a label. No model calls or automatic
 promotion occur. Routing regression drafts test a different layer and do
 not count toward this score.
+
+### Cross-budget challenge
+
+Regenerate the [offline scorecard](#compare-advisors) and filter the staffing
+challenge by daily slots. For a terminal check using the same benchmark file:
+
+```bash
+node evals/decision_bench/challenge.cjs evals/decision_bench/results/benchmark.json
+```
+
+Three one-slot cases and five ten-slot cases test the deterministic advisor.
+The expected decisions are explicit in the challenge file. They are separate
+from the five-slot shadow labels and mutation score. A one-slot queue gains
+11 other catches and seven payment catches. With a limit of four additional
+payment misses, the 14-day upper bound of four permits an offline trial,
+while the one-day upper bound of five calls for more evidence.
+
+Each scenario also raises the review fee from $10 to $1,000 for both
+strategies. Their equal review counts mean that the cost difference and
+recommendation should stay fixed. Removing the payment interval or withholding
+reviewer acknowledgment must suppress the action. GitHub Actions fails on
+unexpected behavior or changes to the checked reference counts and bounds.
+
+These fixtures are public regression cases on the same recorded days. They
+are neither a blind test on fresh data nor an evaluation of an LLM. The
+challenge never changes a release decision.

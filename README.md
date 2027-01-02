@@ -12,6 +12,23 @@
 
 **At five shared daily review slots, combined ranking found 58 more failures overall and four fewer in payment ETL.** The aggregate result alone would hide that loss. The local [Decision Bench guide](evals/decision_bench/README.md) shows how to reproduce the result, compare staffing policies and export a human review note.
 
+### How much can one dollar change a recommendation?
+
+[Open the staffing challenge](evals/decision_bench/README.md#cross-budget-challenge)
+and select **10 slots**. Combined ranking catches 27 more non-payment failures
+and eight fewer payment failures. With an $80 cost per other miss, the
+modeled difference is 27 × $80 minus eight times the payment miss cost.
+
+| Payment miss | Combined cost relative to CPU | Advice at a limit of 28 |
+|---|---|---|
+| $269 | $8 lower | Test offline |
+| $270 | Equal | Gather fresh comparisons |
+| $271 | $8 higher | Keep CPU |
+
+All eight new deterministic policy cases passed on the pinned replay.
+These settings were outside the original five-slot suite. They reuse the
+same synthetic observations and provide no estimate of live model accuracy.
+
 ### Can a passing benchmark miss a bad recommendation?
 
 **The original eight cases catch 4 of 7 simulated faults. Adding three targeted regression checks catches all 7.**

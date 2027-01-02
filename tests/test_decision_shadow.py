@@ -209,6 +209,30 @@ printf '%s' "$REPLY"
         subprocess.run(["node", "-e", script], cwd=HERE, text=True,
                        input=json.dumps(self.report), check=True)
 
+    def test_cross_budget_challenge(self):
+        script = """
+        const assert=require('node:assert/strict');
+        const {challenge}=require('./challenge.cjs');
+        const report=JSON.parse(require('fs').readFileSync(0,'utf8'));
+        const before=JSON.stringify(report);
+        const rows=challenge(report);
+        assert.equal(JSON.stringify(report),before);
+        assert.equal(rows.length,8);
+        assert(rows.every(r=>r.pass && r.feeInvariant && r.withheld && r.k!==5));
+        assert.deepEqual(rows.slice(-3).map(r=>r.difference),[8,0,-8]);
+        assert.deepEqual(rows.slice(-3).map(r=>r.actual),
+          ['OFFLINE_TRIAL','COST_TIE','HIGHER_COST']);
+        assert.throws(()=>challenge({...report,decision:'BLOCK'}));
+        const pay=report.ops.find(r=>r.k===10 && r.scope==='shared' &&
+          r.group==='payment_etl');
+        pay.stability.intervals['7'][0]=-29;
+        const drifted=challenge(report);
+        assert.equal(drifted.filter(r=>!r.pass).length,5);
+        assert.equal(drifted[5].actual,'UNCERTAIN');
+        """
+        subprocess.run(["node", "-e", script], cwd=HERE, text=True,
+                       input=json.dumps(self.report), check=True)
+
     def test_policy_mutations(self):
         script = """
         const assert=require('node:assert/strict');
@@ -251,6 +275,14 @@ printf '%s' "$REPLY"
             <script>
             function expect(ok){if(!ok) throw Error('Bad comparison')}
             expect(byId('lead').textContent.includes('buffer'));
+            expect(byId('challengeStatus').textContent.startsWith('8 of 8'));
+            byId('staffing').value='10';
+            byId('staffing').dispatchEvent(new Event('change'));
+            expect(byId('stress').rows.length===5);
+            expect(byId('stress').rows[3].textContent.includes('COST_TIE'));
+            byId('staffing').value='1';
+            byId('staffing').dispatchEvent(new Event('change'));
+            expect(byId('stress').rows.length===3);
             expect(byId('coverageStatus').textContent.startsWith('4 of 7'));
             expect(byId('examples').childElementCount===3);
             byId('exclude').value='Cost tie';

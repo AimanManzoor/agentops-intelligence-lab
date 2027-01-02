@@ -82,16 +82,14 @@ def main():
         summary += "\n\n" + cost_summary(
             report["ops"], args.review_cost, args.other_miss, args.payment_miss
         )
-        shadow = subprocess.run(
-            ["node", str(HERE / "shadow.cjs"), str(Path(folder) / "benchmark.json")],
-            check=True, stdout=subprocess.PIPE, text=True
-        )
-        summary += "\n\n" + shadow.stdout
-        coverage = subprocess.run(
-            ["node", str(HERE / "coverage.cjs"), str(Path(folder) / "benchmark.json")],
-            check=True, stdout=subprocess.PIPE, text=True
-        )
-        summary += "\n\n" + coverage.stdout
+        for script in ("shadow.cjs", "coverage.cjs", "challenge.cjs"):
+            result = subprocess.run(
+                ["node", str(HERE / script), str(Path(folder) / "benchmark.json")],
+                stdout=subprocess.PIPE, text=True
+            )
+            if result.returncode:
+                raise SystemExit(f"{script} failed\n{result.stdout}")
+            summary += "\n\n" + result.stdout
     print(summary)
     if path := os.getenv("GITHUB_STEP_SUMMARY"):
         with open(path, "a", encoding="utf-8") as output:

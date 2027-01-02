@@ -48,6 +48,15 @@ button{cursor:pointer}button:disabled{opacity:.45;cursor:default}
 <p>Slack allows one extra miss at the uncertainty boundary. Buffer requires one miss of headroom. Cost only ignores risk. These three are simulated rules. Optional model runs are labeled separately.</p>
 </section>
 <section>
+<small>SEPARATE CHALLENGE · DETERMINISTIC ADVISOR</small>
+<h2>Does the recommendation hold at different staffing levels?</h2>
+<p>Each review costs $10 and each non-payment miss costs $80. Positive differences favor combined ranking. Compare the last three ten-slot cases to see the break-even point.</p>
+<label>Daily slots <select id="staffing"><option value="0">Both budgets</option><option value="1">1 slot</option><option value="10">10 slots</option></select></label>
+<p id="challengeStatus" role="status"></p>
+<div class="scroll"><table><thead><tr><th>Scenario</th><th>Slots</th><th>Payment miss</th><th>Limit</th><th>Block days</th><th>Upper bound</th><th>CPU − combined</th><th>Expected</th><th>Observed</th><th>Check</th></tr></thead><tbody id="stress"></tbody></table></div>
+<p>Checks include the cost difference, payment risk, unchanged ranking with equal fee increases, and withholding advice without evidence or acknowledgment. This reuses the synthetic replay. The advisor tournament above is scored separately.</p>
+</section>
+<section>
 <small>EVALUATION COVERAGE · POLICY MUTATIONS</small>
 <h2>Which policy mistakes slip through?</h2>
 <p>Each simulation changes one decision rule. A fault is detected when at least one labeled case changes its answer.</p>
@@ -124,6 +133,18 @@ function row(body, cells, warn) {
   if (warn) tr.className='warn';
   for(const cell of cells) tr.insertCell().textContent=cell;
 }
+const stressCases=__CHALLENGE__;
+function showChallenge(){
+  const slots=Number(byId('staffing').value);
+  const rows=stressCases.filter(r=>!slots || r.k===slots);
+  byId('stress').replaceChildren();
+  for(const r of rows) row('stress',[r.name,r.k,'$'+r.payment,r.limit,r.days,r.upper,
+    r.difference.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}),
+    r.expected,r.actual,r.pass?'Pass':'Investigate'],!r.pass);
+  byId('challengeStatus').textContent=rows.filter(r=>r.pass).length+' of '+rows.length+' scenarios passed';
+}
+byId('staffing').onchange=showChallenge;
+showChallenge();
 const mutations=__COVERAGE__;
 const exclude=byId('exclude');
 const suite=byId('suite');
